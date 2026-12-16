@@ -203,7 +203,7 @@ export default function NewProposalPage() {
             )
           )}
 
-          <div className="mt-5 flex justify-between">
+          <div className="mt-5 flex flex-wrap justify-between gap-3">
             <Button variant="secondary" onClick={() => setStep(0)}>Back</Button>
             <Button onClick={() => setStep(2)}>Next: Nominees</Button>
           </div>
@@ -233,7 +233,7 @@ export default function NewProposalPage() {
               const minor = isMinor(n.dateOfBirth);
               return (
                 <div key={idx} className="rounded-[18px] nb-border bg-[#EEF3FF] p-4 space-y-3">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-bold">Nominee #{idx + 1}</span>
                     {nominees.length > 1 && (
                       <Button size="sm" variant="danger" onClick={() => setNominees(nominees.filter((_, i) => i !== idx))}>
@@ -257,7 +257,7 @@ export default function NewProposalPage() {
               );
             })}
           </div>
-          <div className="mt-5 flex justify-between">
+          <div className="mt-5 flex flex-wrap justify-between gap-3">
             <Button variant="secondary" onClick={() => setStep(1)}>Back</Button>
             <Button onClick={() => setStep(3)}>Next: Review</Button>
           </div>
@@ -271,7 +271,7 @@ export default function NewProposalPage() {
             <div><strong>Coverage:</strong> Sum Assured {formatINR(sumAssured)} · {termYears} yrs · {paymentMode}</div>
             <div><strong>Nominees:</strong> {nominees.map((n) => `${n.fullName} (${n.sharePercent}%)`).join(', ')}</div>
           </div>
-          <div className="flex justify-between">
+          <div className="flex flex-wrap justify-between gap-3">
             <Button variant="secondary" onClick={() => setStep(2)}>Back</Button>
             <Button loading={createMut.isPending} onClick={() => { setErrMsg(''); createMut.mutate(); }}>
               Submit proposal

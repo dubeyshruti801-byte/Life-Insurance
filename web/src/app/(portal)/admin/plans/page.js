@@ -69,7 +69,7 @@ export default function AdminPlansPage() {
               subtitle={`${p.code} · ${p.planType}`}
               action={<StatusChip status={p.isActive ? 'IN_FORCE' : 'LAPSED'} label={p.isActive ? 'Active' : 'Inactive'} />}
             >
-              <dl className="grid grid-cols-2 gap-2 text-sm mb-4">
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm mb-4">
                 <div><dt className="text-black/65">Entry Age</dt><dd className="font-bold">{p.minEntryAge}–{p.maxEntryAge} yrs</dd></div>
                 <div><dt className="text-black/65">Term</dt><dd className="font-bold">{p.minTerm}–{p.maxTerm} yrs (max mat {p.maxMaturityAge})</dd></div>
                 <div><dt className="text-black/65">Sum Assured</dt><dd className="font-bold tabular-money">{formatINR(p.minSumAssured)} – {formatINR(p.maxSumAssured)}</dd></div>

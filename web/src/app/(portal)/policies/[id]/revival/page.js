@@ -68,7 +68,7 @@ export default function PolicyRevivalPage() {
         />
       ) : (
         <Card title="Revival Quote" subtitle={`Calculated as of ${formatDate(quote.businessDate)}`}>
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-4">
             <div className="rounded-[18px] nb-border bg-[#EEF3FF] p-4">
               <div className="text-xs font-bold text-black/65">Arrears</div>
               <div className="mt-1 font-display text-xl font-extrabold tabular-money">{formatINR(quote.arrearsAmount)}</div>

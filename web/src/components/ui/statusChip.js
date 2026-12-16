@@ -7,7 +7,7 @@ export function StatusChip({ status, label, className = '' }) {
 
   return (
     <span
-      className={`inline-flex items-center rounded-full nb-border px-3 py-1 text-xs font-bold uppercase tracking-wide ${colorClass} ${className}`}
+      className={`inline-flex shrink-0 whitespace-nowrap items-center rounded-full nb-border px-3 py-1 text-xs font-bold uppercase tracking-wide ${colorClass} ${className}`}
     >
       {text}
     </span>

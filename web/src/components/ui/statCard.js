@@ -47,22 +47,22 @@ export function StatCard({ label, value, isMoney = false, href, icon: Icon, tone
 
   const body = (
     <div
-      className={`rounded-[24px] nb-border nb-shadow p-5 ${href ? 'nb-press cursor-pointer' : ''} ${
+      className={`min-w-0 rounded-[24px] nb-border nb-shadow p-4 sm:p-5 ${href ? 'nb-press cursor-pointer' : ''} ${
         tones[tone] || tones.surface
       }`}
     >
       <div className="flex items-start justify-between gap-2">
-        <span className="text-sm font-semibold opacity-80">{label}</span>
+        <span className="text-sm font-semibold opacity-80 min-w-0 break-words">{label}</span>
         {Icon && (
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-full nb-border bg-white text-black">
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full nb-border bg-white text-black">
             <Icon className="h-4 w-4" />
           </span>
         )}
       </div>
-      <div className={`mt-3 font-display text-2xl sm:text-3xl font-extrabold ${isMoney ? 'tabular-money' : ''}`}>
+      <div className={`mt-3 font-display text-xl sm:text-2xl xl:text-3xl font-extrabold break-words ${isMoney ? 'tabular-money' : ''}`}>
         {formatted}
       </div>
-      {hint && <p className="mt-1 text-xs opacity-75">{hint}</p>}
+      {hint && <p className="mt-1 text-xs opacity-75 break-words">{hint}</p>}
     </div>
   );
 

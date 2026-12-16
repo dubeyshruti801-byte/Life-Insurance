@@ -76,7 +76,7 @@ export default function PortalLayout({ children }) {
             <Sidebar items={navItems} />
           </aside>
 
-          <main className="flex-1 min-w-0 p-4 sm:p-6 pb-24 sm:pb-8">{children}</main>
+          <main className="flex-1 min-w-0 p-3 sm:p-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pb-8">{children}</main>
         </div>
 
         <BottomNav items={navItems} onMoreClick={() => setDrawerOpen(true)} />

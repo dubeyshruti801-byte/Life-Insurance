@@ -39,7 +39,7 @@ export default function PolicyMaturityPage() {
         title="Maturity Value Projection"
         subtitle={`Evaluated as of ${data.asOnDate}`}
         action={
-          <div className="w-48">
+          <div className="w-full sm:w-48">
             <DateField
               label="As-on date"
               value={asOnDate || data.asOnDate}
@@ -48,7 +48,7 @@ export default function PolicyMaturityPage() {
           </div>
         }
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
           <StatCard label="Sum Assured" value={data.sumAssured} isMoney />
           <StatCard label="Total Reversionary Bonus" value={data.totalBonus} isMoney tone="lilac" />
           <StatCard label="Terminal Bonus (5%)" value={data.terminalBonus} isMoney tone="marigold" />
@@ -93,11 +93,11 @@ export default function PolicyMaturityPage() {
         <Card title="Year-by-Year Breakdown">
           <div className="max-h-64 overflow-y-auto divide-y-2 divide-black/10 text-sm">
             {data.years.map((y) => (
-              <div key={y.year} className="flex items-center justify-between py-2.5">
+              <div key={y.year} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                 <span className="font-bold">Year {y.year}</span>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 sm:gap-3">
                   <StatusChip status={y.paidOnTime ? 'PAID' : 'DUE'} label={y.paidOnTime ? 'On Time' : 'Missed'} />
-                  <span className="font-bold tabular-money w-24 text-right">{formatINR(y.bonus)}</span>
+                  <span className="font-bold tabular-money sm:w-24 text-right">{formatINR(y.bonus)}</span>
                 </div>
               </div>
             ))}

@@ -60,7 +60,7 @@ function ReportsInner() {
       <Tabs items={REPORT_TYPES} activeKey={type} onChange={setType} />
 
       <Card>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mb-5">
           <DateField label="From" value={from} onChange={(e) => setFrom(e.target.value)} />
           <DateField label="To" value={to} onChange={(e) => setTo(e.target.value)} />
           <Select
@@ -89,7 +89,7 @@ function ReportsInner() {
           <Skeleton className="h-56" />
         ) : isError ? (
           <EmptyState
-            title={error?.status === 501 ? 'Report API not available yet' : 'Could not load report'}
+            title={error?.status === 501 ? 'Report unavailable' : 'Could not load report'}
             description={error?.message || 'Unable to load report.'}
           />
         ) : (

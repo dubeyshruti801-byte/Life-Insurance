@@ -17,7 +17,7 @@ export default function DashboardPage() {
   if (isError) {
     return (
       <EmptyState
-        title={error?.status === 501 ? 'Dashboard API not available yet' : 'Could not load dashboard'}
+        title={error?.status === 501 ? 'Dashboard unavailable' : 'Could not load dashboard'}
         description={error?.message || 'Unable to load dashboard metrics.'}
       />
     );
@@ -30,7 +30,7 @@ export default function DashboardPage() {
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold">Executive Dashboard</h1>
           <p className="text-sm text-black/70">NFR-3: Every figure matches its corresponding report total.</p>
         </div>
-        <div className="w-44">
+        <div className="w-full sm:w-44">
           <TextField label="Month" type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
         </div>
       </div>
