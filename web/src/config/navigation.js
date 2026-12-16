@@ -108,3 +108,39 @@ export function policyTabs(policyId, role) {
   }
   return tabs;
 }
+
+const ROLE_PREFIX_RULES = [
+  { prefix: '/admin', roles: ['ADMIN'] },
+  { prefix: '/underwriter', roles: ['UNDERWRITER'] },
+  { prefix: '/cashier', roles: ['CASHIER'] },
+  { prefix: '/claimsOfficer', roles: ['CLAIMS_OFFICER'] },
+  { prefix: '/agent', roles: ['AGENT'] },
+  { prefix: '/customer', roles: ['CUSTOMER'] },
+  { prefix: '/dashboard', roles: ['ADMIN', 'UNDERWRITER', 'CASHIER', 'CLAIMS_OFFICER'] },
+  { prefix: '/reports', roles: ['ADMIN', 'UNDERWRITER', 'CASHIER', 'CLAIMS_OFFICER', 'AGENT'] },
+  { prefix: '/proposals/new', roles: ['AGENT', 'UNDERWRITER'] },
+  { prefix: '/proposals', roles: ['ADMIN', 'UNDERWRITER', 'CASHIER', 'AGENT'] },
+  { prefix: '/receipts/new', roles: ['CASHIER', 'AGENT'] },
+  { prefix: '/claims/new', roles: ['AGENT', 'CLAIMS_OFFICER'] },
+  { prefix: '/claims', roles: ['ADMIN', 'CLAIMS_OFFICER', 'AGENT'] },
+  { prefix: '/revivals', roles: ['ADMIN', 'UNDERWRITER', 'CASHIER', 'AGENT', 'CUSTOMER'] },
+  { prefix: '/surrenders', roles: ['ADMIN', 'CLAIMS_OFFICER', 'AGENT', 'CUSTOMER'] },
+  { prefix: '/loans', roles: ['ADMIN', 'CLAIMS_OFFICER', 'CASHIER', 'CUSTOMER'] },
+  { prefix: '/installments', roles: ['ADMIN', 'UNDERWRITER', 'CASHIER', 'AGENT', 'CUSTOMER'] },
+  { prefix: '/receipts', roles: ['ADMIN', 'UNDERWRITER', 'CASHIER', 'CLAIMS_OFFICER', 'AGENT', 'CUSTOMER'] },
+  { prefix: '/policies', roles: ['ADMIN', 'UNDERWRITER', 'CASHIER', 'CLAIMS_OFFICER', 'AGENT', 'CUSTOMER'] },
+  { prefix: '/quote', roles: ['ADMIN', 'UNDERWRITER', 'CASHIER', 'CLAIMS_OFFICER', 'AGENT', 'CUSTOMER'] },
+  { prefix: '/changePassword', roles: ['ADMIN', 'UNDERWRITER', 'CASHIER', 'CLAIMS_OFFICER', 'AGENT', 'CUSTOMER'] },
+];
+
+export function canAccessPath(role, pathname) {
+  if (!role || !pathname) return false;
+  if (/^\/policies\/[^/]+\/claim/.test(pathname)) {
+    return ['ADMIN', 'CLAIMS_OFFICER', 'AGENT'].includes(role);
+  }
+  const rule = ROLE_PREFIX_RULES.find(
+    (r) => pathname === r.prefix || pathname.startsWith(`${r.prefix}/`)
+  );
+  if (!rule) return true;
+  return rule.roles.includes(role);
+}

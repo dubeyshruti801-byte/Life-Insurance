@@ -148,6 +148,22 @@ export default function ProposalDetailPage() {
         currentStep={stepIndex}
       />
 
+      {prop.status === 'PENDING' && (
+        <div className="rounded-[18px] nb-border bg-[#FFC229]/35 px-4 py-3 text-sm font-semibold">
+          Next Step: Waiting for <strong>Underwriter</strong> to approve or decline this proposal.
+        </div>
+      )}
+      {prop.status === 'APPROVED' && !prop.firstReceipt && (
+        <div className="rounded-[18px] nb-border bg-[#BBA6FF]/35 px-4 py-3 text-sm font-semibold">
+          Next Step: Approved by Underwriter — waiting for <strong>Cashier</strong> to collect the First Premium Receipt.
+        </div>
+      )}
+      {prop.status === 'APPROVED' && prop.firstReceipt && (
+        <div className="rounded-[18px] nb-border bg-[#2EE6A6]/35 px-4 py-3 text-sm font-semibold">
+          Next Step: First Receipt ({prop.firstReceipt.receiptNumber}) collected — <strong>Underwriter</strong> can now issue the policy.
+        </div>
+      )}
+
       {prop.status === 'DECLINED' && (
         <div className="rounded-[18px] nb-border bg-[#FF5C5C]/25 px-4 py-3 text-sm font-semibold">
           Declined by Underwriter{prop.declineReason ? `: ${prop.declineReason}` : '.'}
