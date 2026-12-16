@@ -9,12 +9,12 @@ export function hashToken(token) {
 }
 
 export function extractToken(req) {
-  const cookieToken = req.cookies?.[env.cookieName];
-  if (cookieToken) return cookieToken;
   const auth = req.headers.authorization;
   if (auth && auth.startsWith('Bearer ')) {
     return auth.slice(7).trim();
   }
+  const cookieToken = req.cookies?.[env.cookieName];
+  if (cookieToken) return cookieToken;
   return null;
 }
 
