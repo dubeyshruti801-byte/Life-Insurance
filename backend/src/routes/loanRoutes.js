@@ -18,14 +18,14 @@ const createSchema = z
 
 const decideSchema = z.object({
   decision: z.enum(['APPROVED', 'REJECTED']),
-  approvedAmount: z.coerce.number().positive('Approved amount must be greater than zero.').optional(),
-  reason: z.string().trim().max(300).optional(),
+  approvedAmount: z.coerce.number().positive('Approved amount must be greater than zero.').nullable().optional(),
+  reason: z.string().trim().max(300).nullable().optional(),
 });
 
 const repaySchema = z.object({
   amount: z.coerce.number().positive('Repayment amount must be greater than zero.'),
   paymentMethod: z.enum(['CASH', 'CHEQUE', 'UPI', 'NET_BANKING']),
-  referenceNumber: z.string().trim().max(60).optional(),
+  referenceNumber: z.string().trim().max(60).nullable().optional(),
 });
 
 const router = Router();

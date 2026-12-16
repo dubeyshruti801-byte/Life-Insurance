@@ -711,7 +711,7 @@ test('AC-8 & FR-18 surrender value, Term plan refusal (G6), and CLAIMS_OFFICER a
   const coApprove = await request(app)
     .patch(`/api/v1/surrenders/${reqId}/decision`)
     .set('Authorization', 'Bearer tok-claims_officer-3')
-    .send({ decision: 'APPROVED', reason: 'All documents verified' });
+    .send({ decision: 'APPROVED', reason: null });
   assert.equal(coApprove.status, 200);
   assert.equal(coApprove.body.data.status, 'APPROVED');
   assert.equal(mockDb.state.policies[0].status, 'SURRENDERED');
@@ -752,11 +752,11 @@ test('AC-8, AC-10 & FR-19 loan eligibility (max 110250), Cashier 403, interest-f
     .send({ decision: 'APPROVED' });
   assert.equal(cashierDecision.status, 403);
 
-  // Claims officer approves
+  // Claims officer approves (including explicit null reason as sent by web UI)
   const approveRes = await request(app)
     .patch(`/api/v1/loans/${loanId}/decision`)
     .set('Authorization', 'Bearer tok-claims_officer-3')
-    .send({ decision: 'APPROVED', reason: 'Verified policy' });
+    .send({ decision: 'APPROVED', approvedAmount: 50000, reason: null });
   assert.equal(approveRes.status, 200);
   assert.equal(approveRes.body.data.status, 'APPROVED');
   assert.equal(approveRes.body.data.transactions.length, 1);
@@ -775,7 +775,7 @@ test('AC-8, AC-10 & FR-19 loan eligibility (max 110250), Cashier 403, interest-f
   const cashTry = await request(app)
     .post(`/api/v1/loans/${loanId}/repayments`)
     .set('Authorization', 'Bearer tok-customer-6')
-    .send({ amount: 10000, paymentMethod: 'CASH' });
+    .send({ amount: 10000, paymentMethod: 'CASH', referenceNumber: null });
   assert.equal(cashTry.status, 422);
 
   const partial = await request(app)
@@ -787,11 +787,19 @@ test('AC-8, AC-10 & FR-19 loan eligibility (max 110250), Cashier 403, interest-f
   assert.equal(partial.body.data.principalOutstanding, 45000);
   assert.equal(partial.body.data.status, 'APPROVED');
 
-  // Pay off remaining 45000 -> CLOSED
+  // Cashier CASH repayment with referenceNumber: null succeeds cleanly
+  const cashierCash = await request(app)
+    .post(`/api/v1/loans/${loanId}/repayments`)
+    .set('Authorization', 'Bearer tok-cashier-2')
+    .send({ amount: 5000, paymentMethod: 'CASH', referenceNumber: null });
+  assert.equal(cashierCash.status, 200);
+  assert.equal(cashierCash.body.data.principalOutstanding, 40000);
+
+  // Pay off remaining 40000 -> CLOSED
   const fullPay = await request(app)
     .post(`/api/v1/loans/${loanId}/repayments`)
     .set('Authorization', 'Bearer tok-customer-6')
-    .send({ amount: 45000, paymentMethod: 'NET_BANKING', referenceNumber: 'NEFT999' });
+    .send({ amount: 40000, paymentMethod: 'NET_BANKING', referenceNumber: 'NEFT999' });
   assert.equal(fullPay.status, 200);
   assert.equal(fullPay.body.data.status, 'CLOSED');
   assert.equal(fullPay.body.data.totalOutstanding, 0);
