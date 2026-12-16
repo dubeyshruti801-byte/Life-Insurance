@@ -1,0 +1,67 @@
+import crypto from 'node:crypto';
+import { pool } from '../config/db.js';
+import { env } from '../config/env.js';
+import { AppError } from '../utils/response.js';
+
+export function hashToken(token) {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+export function extractToken(req) {
+  const cookieToken = req.cookies?.[env.cookieName];
+  if (cookieToken) return cookieToken;
+  const auth = req.headers.authorization;
+  if (auth && auth.startsWith('Bearer ')) {
+    return auth.slice(7).trim();
+  }
+  return null;
+}
+
+export async function requireAuth(req, _res, next) {
+  try {
+    const token = extractToken(req);
+    if (!token) {
+      throw new AppError(401, 'UNAUTHORIZED', 'Please sign in to continue.');
+    }
+
+    const tokenHash = hashToken(token);
+    const [rows] = await pool.query(
+      `SELECT s.id AS sessionId, s.userId,
+              TIMESTAMPDIFF(SECOND, s.lastActivityAt, NOW()) AS idleSeconds,
+              u.fullName, u.email, u.mobile, u.role, u.isActive
+       FROM sessions s
+       JOIN users u ON u.id = s.userId
+       WHERE s.tokenHash = ?
+       LIMIT 1`,
+      [tokenHash]
+    );
+
+    if (!rows.length) {
+      throw new AppError(401, 'UNAUTHORIZED', 'Your session is invalid or expired. Please sign in again.');
+    }
+
+    const row = rows[0];
+    if (row.idleSeconds > 30 * 60) {
+      await pool.query('DELETE FROM sessions WHERE id = ?', [row.sessionId]);
+      throw new AppError(401, 'SESSION_EXPIRED', 'Session timed out after 30 minutes of inactivity. Please sign in again.');
+    }
+
+    if (!row.isActive) {
+      throw new AppError(401, 'ACCOUNT_DISABLED', 'Your account is deactivated. Contact an administrator.');
+    }
+
+    await pool.query('UPDATE sessions SET lastActivityAt = NOW() WHERE id = ?', [row.sessionId]);
+
+    req.user = {
+      id: row.userId,
+      fullName: row.fullName,
+      email: row.email,
+      mobile: row.mobile,
+      role: row.role,
+    };
+    req.sessionId = row.sessionId;
+    next();
+  } catch (err) {
+    next(err);
+  }
+}

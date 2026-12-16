@@ -1,0 +1,90 @@
+'use client';
+import { createContext, useContext, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'next/navigation';
+import { apiFetch } from '@/lib/apiClient';
+import { NAVIGATION } from '@/config/navigation';
+import { BottomNav, Drawer, Navbar, ScrollToTop, Sidebar, Skeleton } from '@/components/ui';
+
+const PortalContext = createContext({ user: null });
+
+export function usePortalUser() {
+  return useContext(PortalContext);
+}
+
+export default function PortalLayout({ children }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['auth', 'me'],
+    queryFn: () => apiFetch('/auth/me'),
+  });
+
+  const user = data?.user;
+
+  const handleLogout = async () => {
+    try {
+      await apiFetch('/auth/logout', { method: 'POST', skipAuthRedirect: true });
+    } catch {
+      // ignore
+    }
+    queryClient.clear();
+    router.replace('/login');
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-[#EEF3FF] p-6 space-y-4">
+        <Skeleton className="h-14 w-full" />
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          <Skeleton className="h-96 hidden lg:block" />
+          <Skeleton className="h-96 lg:col-span-3" />
+        </div>
+      </div>
+    );
+  }
+
+  if (isError || !user) {
+    return (
+      <div className="min-h-screen bg-[#EEF3FF] flex items-center justify-center p-6">
+        <div className="rounded-[24px] nb-border nb-shadow bg-white p-6 text-center max-w-sm">
+          <h2 className="font-display text-xl font-bold">Session required</h2>
+          <p className="mt-2 text-sm text-black/75">Please sign in to access the portal.</p>
+          <button
+            type="button"
+            onClick={() => router.replace('/login')}
+            className="mt-4 inline-flex min-h-[44px] items-center justify-center rounded-[16px] nb-border nb-shadow-sm bg-[#2B4EFF] px-5 py-2 font-bold text-white cursor-pointer"
+          >
+            Go to sign in
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const navItems = NAVIGATION[user.role] || [];
+
+  return (
+    <PortalContext.Provider value={{ user }}>
+      <div className="min-h-screen bg-[#EEF3FF] flex flex-col">
+        <Navbar user={user} onMenuClick={() => setDrawerOpen(true)} onLogout={handleLogout} />
+
+        <div className="flex flex-1">
+          <aside className="hidden lg:block w-64 shrink-0 border-r-3 border-black bg-white p-4">
+            <Sidebar items={navItems} />
+          </aside>
+
+          <main className="flex-1 min-w-0 p-4 sm:p-6 pb-24 sm:pb-8">{children}</main>
+        </div>
+
+        <BottomNav items={navItems} onMoreClick={() => setDrawerOpen(true)} />
+        <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} title="Menu">
+          <Sidebar items={navItems} onNavigate={() => setDrawerOpen(false)} />
+        </Drawer>
+        <ScrollToTop />
+      </div>
+    </PortalContext.Provider>
+  );
+}

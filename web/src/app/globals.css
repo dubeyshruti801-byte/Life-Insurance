@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #000000;
+  --paper: #EEF3FF;
+  --surface: #FFFFFF;
+  --cobalt: #2B4EFF;
+  --marigold: #FFC229;
+  --mint: #2EE6A6;
+  --coral: #FF5C5C;
+  --lilac: #BBA6FF;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-figtree), system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-bricolage), system-ui, -apple-system, sans-serif;
+}
+
+.nb-border {
+  border: 3px solid var(--ink);
+}
+
+.nb-shadow {
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+.nb-shadow-sm {
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.nb-press {
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.nb-press:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 8px 8px 0 var(--ink);
+}
+
+.nb-press:active:not(:disabled) {
+  transform: translate(4px, 4px);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.tabular-money {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nb-press {
+    transition: none;
+  }
+}
