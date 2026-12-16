@@ -1,9 +1,8 @@
-import { Card } from '@/components/ui';
+'use client';
+import { useParams } from 'next/navigation';
+import { ClaimRegisterForm } from '@/components/claims/ClaimRegisterForm';
 
-export default function Page() {
-  return (
-    <Card title="Policy Death Claim" subtitle="Placeholder screen from Phase 0. Ready for feature implementation.">
-      <p className="text-sm text-black/75">This route is wired into the portal layout and navigation.</p>
-    </Card>
-  );
+export default function PolicyClaimPage() {
+  const { id } = useParams();
+  return <ClaimRegisterForm fixedPolicyId={id} />;
 }

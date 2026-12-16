@@ -1,9 +1,5 @@
-import { Card } from '@/components/ui';
+import { ClaimRegisterForm } from '@/components/claims/ClaimRegisterForm';
 
-export default function Page() {
-  return (
-    <Card title="Register Death Claim" subtitle="Placeholder screen from Phase 0. Ready for feature implementation.">
-      <p className="text-sm text-black/75">This route is wired into the portal layout and navigation.</p>
-    </Card>
-  );
+export default function NewClaimPage() {
+  return <ClaimRegisterForm />;
 }

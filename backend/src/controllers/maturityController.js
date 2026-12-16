@@ -1,6 +1,17 @@
-const notImpl = (_req, res) =>
-  res.status(501).json({ success: false, error: { code: 'NOT_IMPLEMENTED', message: 'Not implemented yet.', fields: {} } });
+import { ok } from '../utils/response.js';
+import { maturityService } from '../services/maturityService.js';
 
 export const maturityController = {
-  get: notImpl,
+  async get(req, res, next) {
+    try {
+      const data = await maturityService.getByPolicyId(
+        req.user,
+        Number(req.params.policyId),
+        req.query.asOnDate
+      );
+      return ok(res, data);
+    } catch (err) {
+      return next(err);
+    }
+  },
 };

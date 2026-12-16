@@ -1,9 +1,102 @@
-import { Card } from '@/components/ui';
+'use client';
+import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
+import { Skull, AlertTriangle, FileWarning, Landmark } from 'lucide-react';
+import { apiFetch } from '@/lib/apiClient';
+import { formatDate, formatINR } from '@/lib/format';
+import { Button, Card, EmptyState, Skeleton, StatCard, StatusChip } from '@/components/ui';
 
-export default function Page() {
+export default function ClaimsOfficerHomePage() {
+  const { data: claimsData, isLoading: loadingClaims } = useQuery({
+    queryKey: ['claimsOfficer', 'claims'],
+    queryFn: () => apiFetch('/claims?status=REGISTERED&limit=20'),
+  });
+
+  const { data: surrendersData } = useQuery({
+    queryKey: ['claimsOfficer', 'surrenders'],
+    queryFn: async () => {
+      try {
+        return await apiFetch('/surrenders?status=PENDING&limit=20', { skipAuthRedirect: true });
+      } catch {
+        return { items: [], unavailable: true };
+      }
+    },
+  });
+
+  const { data: loansData } = useQuery({
+    queryKey: ['claimsOfficer', 'loans'],
+    queryFn: async () => {
+      try {
+        return await apiFetch('/loans?status=REQUESTED&limit=20', { skipAuthRedirect: true });
+      } catch {
+        return { items: [], unavailable: true };
+      }
+    },
+  });
+
+  const claims = claimsData?.items || [];
+  const earlyCount = claims.filter((c) => c.isEarlyClaim).length;
+  const surrenders = surrendersData?.items || [];
+  const loans = loansData?.items || [];
+
   return (
-    <Card title="Claims Officer Home" subtitle="Placeholder screen from Phase 0. Ready for feature implementation.">
-      <p className="text-sm text-black/75">This route is wired into the portal layout and navigation.</p>
-    </Card>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold">Claims & Benefits Desk</h1>
+          <p className="text-sm text-black/70">Review death claims, early-claim investigations, surrenders, and policy loans.</p>
+        </div>
+        <Link href="/claims/new">
+          <Button>Register death claim</Button>
+        </Link>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard label="Pending Death Claims" value={claims.length} icon={Skull} tone="coral" href="/claims" />
+        <StatCard label="Early-Claim Flags" value={earlyCount} icon={AlertTriangle} tone="marigold" href="/claims" />
+        <StatCard
+          label="Pending Surrenders"
+          value={surrendersData?.unavailable ? 'Pending M3' : surrenders.length}
+          icon={FileWarning}
+          tone="lilac"
+          href="/surrenders"
+        />
+        <StatCard
+          label="Pending Loans"
+          value={loansData?.unavailable ? 'Pending M3' : loans.length}
+          icon={Landmark}
+          tone="mint"
+          href="/loans"
+        />
+      </div>
+
+      <Card title="Registered Claims Awaiting Decision" action={<Link href="/claims" className="text-sm font-bold text-[#2B4EFF] hover:underline">View all</Link>}>
+        {loadingClaims ? (
+          <Skeleton className="h-44" />
+        ) : !claims.length ? (
+          <EmptyState title="No pending claims" description="All registered death claims have been decided." />
+        ) : (
+          <div className="space-y-3">
+            {claims.slice(0, 6).map((c) => (
+              <Link key={c.id} href={`/claims/${c.id}`} className="block rounded-[16px] nb-border bg-white p-4 hover:bg-[#EEF3FF]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-bold">
+                    {c.claimNumber} · {c.policyNumber} ({c.proposerName})
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {c.isEarlyClaim && <StatusChip status="PENDING" label="Early Claim" />}
+                    <StatusChip status={c.status} />
+                  </div>
+                </div>
+                <div className="mt-1 flex flex-wrap items-center justify-between text-xs text-black/70">
+                  <span>Died {formatDate(c.dateOfDeath)} · State: {c.stateAtDeath}</span>
+                  <span className="font-bold text-black tabular-money">Net {formatINR(c.netPayable)}</span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </Card>
+    </div>
   );
 }
