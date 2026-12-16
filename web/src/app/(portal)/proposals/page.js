@@ -16,7 +16,7 @@ export default function ProposalsPage() {
   if (status) qs.set('status', status);
   if (search) qs.set('search', search);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['proposals', qs.toString()],
     queryFn: () => apiFetch(`/proposals?${qs.toString()}`),
   });
@@ -74,6 +74,11 @@ export default function ProposalsPage() {
         </div>
         {isLoading ? (
           <Skeleton className="h-48" />
+        ) : isError ? (
+          <div className="rounded-[18px] nb-border bg-[#FF5C5C]/20 p-4 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm font-semibold">{error?.message || 'Failed to load proposals.'}</span>
+            <Button size="sm" variant="secondary" onClick={() => refetch()}>Retry</Button>
+          </div>
         ) : (
           <DataTable
             columns={columns}

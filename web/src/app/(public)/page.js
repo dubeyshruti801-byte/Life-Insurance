@@ -73,19 +73,14 @@ export default function LandingPage() {
   const [planId, setPlanId] = useState('');
   const [dob, setDob] = useState('1996-06-15');
   const [sumAssured, setSumAssured] = useState(1000000);
-  const [termYears, setTermYears] = useState(15);
+  const [termYears, setTermYears] = useState(20);
   const [paymentMode, setPaymentMode] = useState('MONTHLY');
   const [tobaccoUse, setTobaccoUse] = useState(false);
 
-  const { data: plansData } = useQuery({
+  const { data: plansData, isError: plansError, refetch: refetchPlans } = useQuery({
     queryKey: ['plans', 'public'],
-    queryFn: async () => {
-      try {
-        return await apiFetch('/plans/public', { skipAuthRedirect: true });
-      } catch {
-        return { items: [] };
-      }
-    },
+    queryFn: () => apiFetch('/plans/public', { skipAuthRedirect: true }),
+    retry: 1,
   });
 
   const plans = plansData?.items || [];
@@ -204,7 +199,7 @@ export default function LandingPage() {
                     if (plans.length) setPlanId(String(plans[0].id));
                     setDob('1996-06-15');
                     setSumAssured(1000000);
-                    setTermYears(15);
+                    setTermYears(20);
                     setPaymentMode('MONTHLY');
                     setTobaccoUse(false);
                   }}
@@ -257,6 +252,14 @@ export default function LandingPage() {
                 <Button type="submit" loading={quoteMut.isPending} disabled={!planId} className="w-full">
                   Calculate premium
                 </Button>
+                {plansError && (
+                  <div className="rounded-[14px] nb-border bg-[#FFC229]/30 px-3 py-2 flex items-center justify-between gap-2 text-xs font-semibold">
+                    <span>Backend plans unavailable — verify API &amp; MySQL connection.</span>
+                    <button type="button" onClick={() => refetchPlans()} className="underline font-bold cursor-pointer shrink-0">
+                      Retry
+                    </button>
+                  </div>
+                )}
               </form>
 
               {quoteMut.isError && (
@@ -397,7 +400,7 @@ export default function LandingPage() {
         <motion.section {...sectionMotion} className="space-y-4">
           <h2 className="font-display text-2xl sm:text-3xl font-extrabold">Your premium, explained (AC-1)</h2>
           <Breakdown
-            title="Example: Age 30, ₹10,00,000 Endowment, 15 years, Monthly"
+            title="Example: Age 30, ₹10,00,000 Endowment, 20 years, Monthly"
             steps={[
               { label: 'Base premium (1,000 × ₹4.50)', rule: 'BR-02 age band 26–35', value: 4500 },
               { label: 'Term factor (11–20 yrs = 1.00)', rule: 'BR-02', value: 0 },

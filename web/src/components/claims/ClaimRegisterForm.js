@@ -8,8 +8,8 @@ import {
   Card,
   DateField,
   Select,
+  Skeleton,
   TextArea,
-  TextField,
   useToast,
 } from '@/components/ui';
 
@@ -24,6 +24,16 @@ export function ClaimRegisterForm({ fixedPolicyId = '' }) {
   const [causeOfDeath, setCauseOfDeath] = useState('');
   const [error, setError] = useState('');
   const [fields, setFields] = useState({});
+
+  const { data: policiesData, isLoading: loadingPolicies, isError: policiesErr, refetch: refetchPolicies } = useQuery({
+    queryKey: ['policies', 'claim-picker'],
+    enabled: !fixedPolicyId,
+    queryFn: () => apiFetch('/policies?limit=100'),
+  });
+
+  const claimablePolicies = (policiesData?.items || []).filter(
+    (p) => !['SURRENDERED', 'FORECLOSED', 'MATURED', 'DEATHCLAIMED'].includes(p.status)
+  );
 
   const { data: docsData } = useQuery({
     queryKey: ['claims', 'documents', causeCategory],
@@ -43,7 +53,9 @@ export function ClaimRegisterForm({ fixedPolicyId = '' }) {
       }),
     onSuccess: (res) => {
       push(`Death claim ${res.claimNumber} registered.`, 'mint');
-      queryClient.invalidateQueries({ queryKey: ['claims'] });
+      for (const key of [['claims'], ['claimsOfficer'], ['policies'], ['agent'], ['dashboard'], ['reports']]) {
+        queryClient.invalidateQueries({ queryKey: key });
+      }
       router.push(`/claims/${res.id}`);
     },
     onError: (err) => {
@@ -68,16 +80,30 @@ export function ClaimRegisterForm({ fixedPolicyId = '' }) {
           )}
 
           {!fixedPolicyId && (
-            <TextField
-              label="Policy ID"
-              name="policyId"
-              type="number"
-              required
-              value={policyId}
-              onChange={(e) => setPolicyId(e.target.value)}
-              placeholder="Enter policy ID (e.g. 1)"
-              error={fields.policyId}
-            />
+            loadingPolicies ? (
+              <Skeleton className="h-14" />
+            ) : policiesErr ? (
+              <div className="rounded-[16px] nb-border bg-[#FF5C5C]/20 p-3 flex items-center justify-between gap-2 text-sm font-semibold">
+                <span>Could not load eligible policies.</span>
+                <Button size="sm" variant="secondary" onClick={() => refetchPolicies()}>Retry</Button>
+              </div>
+            ) : (
+              <Select
+                label="Policy"
+                name="policyId"
+                required
+                value={policyId}
+                onChange={(e) => setPolicyId(e.target.value)}
+                options={[
+                  { value: '', label: 'Select policy...' },
+                  ...claimablePolicies.map((p) => ({
+                    value: String(p.id),
+                    label: `${p.policyNumber} — ${p.proposerName} (${p.status})`,
+                  })),
+                ]}
+                error={fields.policyId}
+              />
+            )
           )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

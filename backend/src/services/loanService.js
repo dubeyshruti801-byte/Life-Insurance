@@ -99,6 +99,7 @@ function withLiveBalance(loanRow, businessDate) {
     principalApproved: loanRow.principalApproved != null ? Number(loanRow.principalApproved) : null,
     principalOutstanding: Number(loanRow.principalOutstanding || 0),
     interestOutstanding: Number(loanRow.interestOutstanding || 0),
+    interestAccruedUpto: loanRow.interestAccruedUpto || loanRow.disbursedDate || businessDate,
   };
   if (base.status === 'APPROVED') {
     const accrued = accrue(base, businessDate);

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/apiClient';
-import { Button, Card, DateField, Skeleton, StatCard, useToast } from '@/components/ui';
+import { Button, Card, DateField, EmptyState, Skeleton, StatCard, useToast } from '@/components/ui';
 
 export default function TimeMachinePage() {
   const { push } = useToast();
@@ -11,10 +11,31 @@ export default function TimeMachinePage() {
   const [lastJobResult, setLastJobResult] = useState(null);
   const [errMsg, setErrMsg] = useState('');
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['system', 'businessDate'],
     queryFn: () => apiFetch('/system/businessDate'),
   });
+
+  const invalidateAllBusinessQueries = () => {
+    for (const key of [
+      ['system', 'businessDate'],
+      ['dashboard'],
+      ['policies'],
+      ['installments'],
+      ['revivals'],
+      ['surrenders'],
+      ['loans'],
+      ['claims'],
+      ['reports'],
+      ['agent'],
+      ['uw'],
+      ['cashier'],
+      ['claimsOfficer'],
+      ['customer'],
+    ]) {
+      queryClient.invalidateQueries({ queryKey: key });
+    }
+  };
 
   const dateMut = useMutation({
     mutationFn: () =>
@@ -24,7 +45,7 @@ export default function TimeMachinePage() {
       }),
     onSuccess: (res) => {
       push(`Business date moved to ${res.businessDate}.`, 'mint');
-      queryClient.invalidateQueries({ queryKey: ['system', 'businessDate'] });
+      invalidateAllBusinessQueries();
     },
     onError: (err) => setErrMsg(err.message || 'Could not update business date.'),
   });
@@ -34,11 +55,21 @@ export default function TimeMachinePage() {
     onSuccess: (res) => {
       setLastJobResult(res);
       push('Daily job completed!', 'mint');
+      invalidateAllBusinessQueries();
     },
     onError: (err) => setErrMsg(err.message || 'Daily job failed.'),
   });
 
   if (isLoading) return <Skeleton className="h-56" />;
+  if (isError || !data) {
+    return (
+      <EmptyState
+        title="Could not load Time Machine"
+        description={error?.message || 'Unable to fetch business date.'}
+        action={<Button size="sm" variant="secondary" onClick={() => refetch()}>Retry</Button>}
+      />
+    );
+  }
 
   return (
     <div className="max-w-3xl space-y-6">

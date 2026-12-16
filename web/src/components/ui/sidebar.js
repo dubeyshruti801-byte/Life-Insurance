@@ -4,11 +4,14 @@ import { usePathname } from 'next/navigation';
 
 export function Sidebar({ items = [], onNavigate }) {
   const pathname = usePathname();
+  const activeHref = items
+    .filter((item) => pathname === item.href || (item.href !== '/' && pathname.startsWith(`${item.href}/`)))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
   return (
     <nav className="flex flex-col gap-1.5">
       {items.map((item) => {
-        const active = pathname === item.href || (item.href !== '/' && pathname.startsWith(`${item.href}/`));
+        const active = item.href === activeHref;
         const Icon = item.icon;
         return (
           <Link

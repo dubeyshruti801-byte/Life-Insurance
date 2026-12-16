@@ -10,6 +10,7 @@ import {
   Button,
   Card,
   ConfirmDialog,
+  EmptyState,
   Skeleton,
   StatusChip,
   TextArea,
@@ -26,7 +27,7 @@ export default function ReceiptDetailPage() {
   const [reason, setReason] = useState('');
   const [reverseErr, setReverseErr] = useState('');
 
-  const { data: receipt, isLoading, isError, error } = useQuery({
+  const { data: receipt, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['receipts', id],
     queryFn: () => apiFetch(`/receipts/${id}`),
   });
@@ -40,8 +41,9 @@ export default function ReceiptDetailPage() {
     onSuccess: (res) => {
       push(`Reversal ${res.receiptNumber} created.`, 'mint');
       setReverseOpen(false);
-      queryClient.invalidateQueries({ queryKey: ['receipts'] });
-      queryClient.invalidateQueries({ queryKey: ['installments'] });
+      for (const key of [['receipts'], ['installments'], ['policies'], ['proposals'], ['cashier'], ['agent'], ['customer'], ['dashboard'], ['reports']]) {
+        queryClient.invalidateQueries({ queryKey: key });
+      }
       router.push(`/receipts/${res.id}`);
     },
     onError: (err) => {
@@ -52,9 +54,11 @@ export default function ReceiptDetailPage() {
   if (isLoading) return <Skeleton className="h-64" />;
   if (isError || !receipt) {
     return (
-      <Card title="Receipt not found">
-        <p className="text-sm text-black/75">{error?.message || 'Unable to load receipt.'}</p>
-      </Card>
+      <EmptyState
+        title="Receipt not found"
+        description={error?.message || 'Unable to load receipt.'}
+        action={<Button size="sm" variant="secondary" onClick={() => refetch()}>Retry</Button>}
+      />
     );
   }
 

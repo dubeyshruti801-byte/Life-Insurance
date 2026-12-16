@@ -7,31 +7,30 @@ import { formatDate, formatINR } from '@/lib/format';
 import { Button, Card, EmptyState, Skeleton, StatCard, StatusChip } from '@/components/ui';
 
 export default function CashierHomePage() {
-  const { data: receiptsData, isLoading: loadingReceipts } = useQuery({
-    queryKey: ['cashier', 'receipts'],
-    queryFn: () => apiFetch('/receipts?limit=50'),
+  const { data: dashData } = useQuery({
+    queryKey: ['dashboard', 'cashier'],
+    queryFn: () => apiFetch('/dashboard'),
   });
 
-  const { data: revivalsData, isLoading: loadingRevivals } = useQuery({
+  const { data: receiptsData, isLoading: loadingReceipts, isError: receiptsErr, error: receiptsErrObj, refetch: refetchReceipts } = useQuery({
+    queryKey: ['cashier', 'receipts'],
+    queryFn: () => apiFetch('/receipts?limit=20'),
+  });
+
+  const { data: revivalsData, isLoading: loadingRevivals, isError: revErr, error: revErrObj, refetch: refetchRevivals } = useQuery({
     queryKey: ['cashier', 'revivals'],
     queryFn: () => apiFetch('/revivals?status=APPROVED&limit=20'),
   });
 
-  const { data: proposalsData } = useQuery({
+  const { data: proposalsData, isError: propErr } = useQuery({
     queryKey: ['cashier', 'proposals'],
-    queryFn: async () => {
-      try {
-        return await apiFetch('/proposals?status=APPROVED&limit=20', { skipAuthRedirect: true });
-      } catch {
-        return { items: [], unavailable: true };
-      }
-    },
+    queryFn: () => apiFetch('/proposals?status=APPROVED&limit=100'),
   });
 
   const receipts = receiptsData?.items || [];
-  const totalCollected = receipts.reduce((acc, r) => acc + Number(r.amount || 0), 0);
+  const totalCollected = dashData?.premiumCollected ?? receipts.reduce((acc, r) => acc + Number(r.amount || 0), 0);
   const revivals = revivalsData?.items || [];
-  const proposals = proposalsData?.items || [];
+  const awaitingFirstReceipt = (proposalsData?.items || []).filter((p) => !p.firstReceiptId);
 
   return (
     <div className="space-y-6">
@@ -46,14 +45,14 @@ export default function CashierHomePage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <StatCard label="Recent Collection" value={totalCollected} isMoney icon={Receipt} tone="mint" href="/receipts" />
-        <StatCard label="Approved Revivals Awaiting Payment" value={revivals.length} icon={RefreshCw} tone="marigold" href="/revivals" />
+        <StatCard label="Month Premium Collected" value={totalCollected} isMoney icon={Receipt} tone="mint" href="/receipts" />
+        <StatCard label="Approved Revivals Awaiting Payment" value={revErr ? '—' : revivalsData?.total ?? revivals.length} icon={RefreshCw} tone="marigold" href="/revivals" />
         <StatCard
           label="Proposals Awaiting First Receipt"
-          value={proposalsData?.unavailable ? '—' : proposals.length}
+          value={propErr ? '—' : awaitingFirstReceipt.length}
           icon={FileText}
           tone="lilac"
-          href="/proposals"
+          href="/proposals?status=APPROVED"
         />
       </div>
 
@@ -61,6 +60,11 @@ export default function CashierHomePage() {
         <Card title="Approved Revivals Awaiting Payment" action={<Link href="/revivals" className="text-sm font-bold text-[#2B4EFF] hover:underline">View all</Link>}>
           {loadingRevivals ? (
             <Skeleton className="h-36" />
+          ) : revErr ? (
+            <div className="rounded-[18px] nb-border bg-[#FF5C5C]/20 p-4 flex flex-wrap items-center justify-between gap-3">
+              <span className="text-sm font-semibold">{revErrObj?.message || 'Could not load approved revivals.'}</span>
+              <Button size="sm" variant="secondary" onClick={() => refetchRevivals()}>Retry</Button>
+            </div>
           ) : !revivals.length ? (
             <EmptyState title="No pending revival payments" description="Approved revivals will appear here for collection." />
           ) : (
@@ -86,6 +90,11 @@ export default function CashierHomePage() {
         <Card title="Recent Receipts" action={<Link href="/receipts" className="text-sm font-bold text-[#2B4EFF] hover:underline">View all</Link>}>
           {loadingReceipts ? (
             <Skeleton className="h-36" />
+          ) : receiptsErr ? (
+            <div className="rounded-[18px] nb-border bg-[#FF5C5C]/20 p-4 flex flex-wrap items-center justify-between gap-3">
+              <span className="text-sm font-semibold">{receiptsErrObj?.message || 'Could not load recent receipts.'}</span>
+              <Button size="sm" variant="secondary" onClick={() => refetchReceipts()}>Retry</Button>
+            </div>
           ) : !receipts.length ? (
             <EmptyState title="No receipts yet" description="Recorded receipts will appear here." />
           ) : (

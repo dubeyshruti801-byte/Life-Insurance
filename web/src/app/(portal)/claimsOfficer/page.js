@@ -7,37 +7,23 @@ import { formatDate, formatINR } from '@/lib/format';
 import { Button, Card, EmptyState, Skeleton, StatCard, StatusChip } from '@/components/ui';
 
 export default function ClaimsOfficerHomePage() {
-  const { data: claimsData, isLoading: loadingClaims } = useQuery({
+  const { data: claimsData, isLoading: loadingClaims, isError: claimsError, error: claimsErrObj, refetch: refetchClaims } = useQuery({
     queryKey: ['claimsOfficer', 'claims'],
     queryFn: () => apiFetch('/claims?status=REGISTERED&limit=20'),
   });
 
-  const { data: surrendersData } = useQuery({
+  const { data: surrendersData, isError: surrendersError } = useQuery({
     queryKey: ['claimsOfficer', 'surrenders'],
-    queryFn: async () => {
-      try {
-        return await apiFetch('/surrenders?status=PENDING&limit=20', { skipAuthRedirect: true });
-      } catch {
-        return { items: [], unavailable: true };
-      }
-    },
+    queryFn: () => apiFetch('/surrenders?status=PENDING&limit=20', { skipAuthRedirect: true }),
   });
 
-  const { data: loansData } = useQuery({
+  const { data: loansData, isError: loansError } = useQuery({
     queryKey: ['claimsOfficer', 'loans'],
-    queryFn: async () => {
-      try {
-        return await apiFetch('/loans?status=REQUESTED&limit=20', { skipAuthRedirect: true });
-      } catch {
-        return { items: [], unavailable: true };
-      }
-    },
+    queryFn: () => apiFetch('/loans?status=REQUESTED&limit=20', { skipAuthRedirect: true }),
   });
 
   const claims = claimsData?.items || [];
   const earlyCount = claims.filter((c) => c.isEarlyClaim).length;
-  const surrenders = surrendersData?.items || [];
-  const loans = loansData?.items || [];
 
   return (
     <div className="space-y-6">
@@ -52,18 +38,18 @@ export default function ClaimsOfficerHomePage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <StatCard label="Pending Death Claims" value={claims.length} icon={Skull} tone="coral" href="/claims" />
+        <StatCard label="Pending Death Claims" value={claimsData?.total ?? claims.length} icon={Skull} tone="coral" href="/claims" />
         <StatCard label="Early-Claim Flags" value={earlyCount} icon={AlertTriangle} tone="marigold" href="/claims" />
         <StatCard
           label="Pending Surrenders"
-          value={surrendersData?.unavailable ? '—' : surrenders.length}
+          value={surrendersError ? '—' : surrendersData?.total ?? 0}
           icon={FileWarning}
           tone="lilac"
           href="/surrenders"
         />
         <StatCard
           label="Pending Loans"
-          value={loansData?.unavailable ? '—' : loans.length}
+          value={loansError ? '—' : loansData?.total ?? 0}
           icon={Landmark}
           tone="mint"
           href="/loans"
@@ -73,6 +59,11 @@ export default function ClaimsOfficerHomePage() {
       <Card title="Registered Claims Awaiting Decision" action={<Link href="/claims" className="text-sm font-bold text-[#2B4EFF] hover:underline">View all</Link>}>
         {loadingClaims ? (
           <Skeleton className="h-44" />
+        ) : claimsError ? (
+          <div className="rounded-[18px] nb-border bg-[#FF5C5C]/20 p-4 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm font-semibold">{claimsErrObj?.message || 'Could not load pending claims.'}</span>
+            <Button size="sm" variant="secondary" onClick={() => refetchClaims()}>Retry</Button>
+          </div>
         ) : !claims.length ? (
           <EmptyState title="No pending claims" description="All registered death claims have been decided." />
         ) : (

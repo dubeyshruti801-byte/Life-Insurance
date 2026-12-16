@@ -58,7 +58,7 @@ export default function NewProposalPage() {
     { fullName: '', relation: 'SPOUSE', dateOfBirth: '1995-01-01', sharePercent: 100, appointeeName: '', appointeeRelation: '' },
   ]);
 
-  const { data: plansData } = useQuery({
+  const { data: plansData, isError: plansError, error: plansErrObj, refetch: refetchPlans } = useQuery({
     queryKey: ['plans', 'active'],
     queryFn: () => apiFetch('/plans?activeOnly=true'),
   });
@@ -114,6 +114,9 @@ export default function NewProposalPage() {
     onSuccess: (res) => {
       push(`Proposal ${res.proposalNumber} created!`, 'mint');
       queryClient.invalidateQueries({ queryKey: ['proposals'] });
+      queryClient.invalidateQueries({ queryKey: ['uw'] });
+      queryClient.invalidateQueries({ queryKey: ['agent'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
       router.push(`/proposals/${res.id}`);
     },
     onError: (err) => {
@@ -187,6 +190,12 @@ export default function NewProposalPage() {
 
       {step === 1 && (
         <Card title="Step 2: Plan & Live Quote">
+          {plansError && (
+            <div className="mb-4 rounded-[16px] nb-border bg-[#FF5C5C]/20 p-3 flex flex-wrap items-center justify-between gap-2 text-sm font-semibold">
+              <span>{plansErrObj?.message || 'Failed to load active plans.'}</span>
+              <Button size="sm" variant="secondary" onClick={() => refetchPlans()}>Retry</Button>
+            </div>
+          )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
             <Select
               label="Plan"
@@ -209,6 +218,12 @@ export default function NewProposalPage() {
             <TextField label="Term (Years)" type="number" value={termYears} onChange={(e) => setTermYears(e.target.value)} />
           </div>
 
+          {quoteMut.isError && (
+            <div className="rounded-[16px] nb-border bg-[#FF5C5C]/25 p-3 text-sm font-semibold text-[#D62828]">
+              {quoteMut.error?.message || 'Invalid quote inputs. Check sum assured and term.'}
+            </div>
+          )}
+
           {quoteMut.data && (
             quoteMut.data.ok ? (
               <Breakdown
@@ -230,10 +245,14 @@ export default function NewProposalPage() {
           <div className="mt-5 flex flex-wrap justify-between gap-3">
             <Button variant="secondary" onClick={() => setStep(0)}>Back</Button>
             <Button
-              disabled={quoteMut.isPending || !planId}
+              disabled={quoteMut.isPending || !planId || quoteMut.isError}
               onClick={() => {
                 if (quoteMut.data && !quoteMut.data.ok) {
                   setErrMsg((quoteMut.data.errors || []).join('; '));
+                  return;
+                }
+                if (!quoteMut.data) {
+                  quoteMut.mutate();
                   return;
                 }
                 setErrMsg('');
@@ -283,14 +302,14 @@ export default function NewProposalPage() {
                     )}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <TextField label="Full Name" value={n.fullName} onChange={(e) => { const next = [...nominees]; next[idx].fullName = e.target.value; setNominees(next); }} />
-                    <TextField label="Relation" value={n.relation} onChange={(e) => { const next = [...nominees]; next[idx].relation = e.target.value; setNominees(next); }} />
-                    <DateField label="Date of Birth" value={n.dateOfBirth} onChange={(e) => { const next = [...nominees]; next[idx].dateOfBirth = e.target.value; setNominees(next); }} />
-                    <TextField label="Share %" type="number" value={n.sharePercent} onChange={(e) => { const next = [...nominees]; next[idx].sharePercent = e.target.value; setNominees(next); }} />
+                    <TextField label="Full Name" value={n.fullName} error={fields[`nominees.${idx}.fullName`]} onChange={(e) => { const next = [...nominees]; next[idx].fullName = e.target.value; setNominees(next); }} />
+                    <TextField label="Relation" value={n.relation} error={fields[`nominees.${idx}.relation`]} onChange={(e) => { const next = [...nominees]; next[idx].relation = e.target.value; setNominees(next); }} />
+                    <DateField label="Date of Birth" value={n.dateOfBirth} error={fields[`nominees.${idx}.dateOfBirth`]} onChange={(e) => { const next = [...nominees]; next[idx].dateOfBirth = e.target.value; setNominees(next); }} />
+                    <TextField label="Share %" type="number" value={n.sharePercent} error={fields[`nominees.${idx}.sharePercent`]} onChange={(e) => { const next = [...nominees]; next[idx].sharePercent = e.target.value; setNominees(next); }} />
                     {minor && (
                       <>
-                        <TextField label="Appointee Name (required for minor)" value={n.appointeeName} onChange={(e) => { const next = [...nominees]; next[idx].appointeeName = e.target.value; setNominees(next); }} />
-                        <TextField label="Appointee Relation" value={n.appointeeRelation} onChange={(e) => { const next = [...nominees]; next[idx].appointeeRelation = e.target.value; setNominees(next); }} />
+                        <TextField label="Appointee Name (required for minor)" value={n.appointeeName} error={fields[`nominees.${idx}.appointeeName`]} onChange={(e) => { const next = [...nominees]; next[idx].appointeeName = e.target.value; setNominees(next); }} />
+                        <TextField label="Appointee Relation" value={n.appointeeRelation} error={fields[`nominees.${idx}.appointeeRelation`]} onChange={(e) => { const next = [...nominees]; next[idx].appointeeRelation = e.target.value; setNominees(next); }} />
                       </>
                     )}
                   </div>

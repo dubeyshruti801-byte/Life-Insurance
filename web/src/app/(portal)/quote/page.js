@@ -9,16 +9,17 @@ export default function QuotePage() {
   const [planId, setPlanId] = useState('');
   const [dateOfBirth, setDateOfBirth] = useState('1996-06-15');
   const [sumAssured, setSumAssured] = useState(1000000);
-  const [termYears, setTermYears] = useState(15);
+  const [termYears, setTermYears] = useState(20);
   const [paymentMode, setPaymentMode] = useState('YEARLY');
   const [tobaccoUse, setTobaccoUse] = useState(false);
 
-  const { data: plansData, isLoading: loadingPlans } = useQuery({
+  const { data: plansData, isLoading: loadingPlans, isError: plansError, error: plansErrObj, refetch: refetchPlans } = useQuery({
     queryKey: ['plans', 'active'],
     queryFn: () => apiFetch('/plans?activeOnly=true'),
   });
 
   const plans = plansData?.items || [];
+  const selectedPlan = plans.find((p) => String(p.id) === String(planId));
   useEffect(() => {
     if (!planId && plans.length) {
       setPlanId(String(plans[0].id));
@@ -53,6 +54,11 @@ export default function QuotePage() {
         <Card title="Quote Inputs">
           {loadingPlans ? (
             <Skeleton className="h-64" />
+          ) : plansError ? (
+            <div className="rounded-[18px] nb-border bg-[#FF5C5C]/20 p-4 flex flex-wrap items-center justify-between gap-3">
+              <span className="text-sm font-semibold">{plansErrObj?.message || 'Could not load insurance plans.'}</span>
+              <Button size="sm" variant="secondary" onClick={() => refetchPlans()}>Retry</Button>
+            </div>
           ) : (
             <form
               onSubmit={(e) => {
@@ -68,7 +74,12 @@ export default function QuotePage() {
                 options={plans.map((p) => ({ value: String(p.id), label: `${p.name} (${p.planType})` }))}
               />
               <DateField label="Date of birth" value={dateOfBirth} onChange={(e) => setDateOfBirth(e.target.value)} />
-              <MoneyField label="Sum Assured" value={sumAssured} onChange={(e) => setSumAssured(e.target.value)} />
+              <MoneyField
+                label="Sum Assured"
+                value={sumAssured}
+                onChange={(e) => setSumAssured(e.target.value)}
+                hint={selectedPlan ? `Range ${formatINR(selectedPlan.minSumAssured)} – ${formatINR(selectedPlan.maxSumAssured)}` : undefined}
+              />
               <div>
                 <div className="flex justify-between text-sm font-bold mb-1">
                   <span>Policy Term</span>
@@ -76,12 +87,17 @@ export default function QuotePage() {
                 </div>
                 <input
                   type="range"
-                  min={5}
-                  max={30}
+                  min={selectedPlan ? Math.min(5, selectedPlan.minTerm) : 5}
+                  max={selectedPlan ? Math.max(30, selectedPlan.maxTerm) : 30}
                   value={termYears}
                   onChange={(e) => setTermYears(Number(e.target.value))}
                   className="w-full accent-[#2B4EFF]"
                 />
+                {selectedPlan && (
+                  <p className="text-xs text-black/65 mt-1">
+                    Plan limits: {selectedPlan.minTerm}–{selectedPlan.maxTerm} yrs · Entry age {selectedPlan.minEntryAge}–{selectedPlan.maxEntryAge}
+                  </p>
+                )}
               </div>
               <Select
                 label="Payment Mode"
@@ -103,7 +119,11 @@ export default function QuotePage() {
         </Card>
 
         <Card title="Quote Result">
-          {!res ? (
+          {quoteMut.isError ? (
+            <div className="rounded-[18px] nb-border bg-[#FF5C5C]/25 p-4 text-sm font-semibold text-[#D62828]">
+              {quoteMut.error?.message || 'Unable to calculate quote. Check your input values.'}
+            </div>
+          ) : !res ? (
             <p className="text-sm text-black/70">Enter details and click Calculate quote to view the premium breakdown.</p>
           ) : !res.ok ? (
             <div className="rounded-[18px] nb-border bg-[#FF5C5C]/25 p-4 space-y-2">

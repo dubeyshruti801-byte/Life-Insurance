@@ -7,8 +7,10 @@ import { apiFetch } from '@/lib/apiClient';
 import { formatINR } from '@/lib/format';
 import {
   Breakdown,
+  Button,
   Card,
   DateField,
+  EmptyState,
   Skeleton,
   StatCard,
   StatusChip,
@@ -19,7 +21,7 @@ export default function PolicyMaturityPage() {
   const [asOnDate, setAsOnDate] = useState('');
 
   const qs = asOnDate ? `?asOnDate=${asOnDate}` : '';
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['maturity', id, asOnDate],
     queryFn: () => apiFetch(`/maturity/${id}${qs}`),
   });
@@ -27,9 +29,11 @@ export default function PolicyMaturityPage() {
   if (isLoading) return <Skeleton className="h-72" />;
   if (isError || !data) {
     return (
-      <Card title="Maturity Projection">
-        <p className="text-sm font-semibold text-[#D62828]">{error?.message || 'Unable to load maturity projection.'}</p>
-      </Card>
+      <EmptyState
+        title="Maturity projection unavailable"
+        description={error?.message || 'Unable to load maturity projection.'}
+        action={<Button size="sm" variant="secondary" onClick={() => refetch()}>Retry</Button>}
+      />
     );
   }
 
@@ -77,17 +81,21 @@ export default function PolicyMaturityPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card title="Bonus by Policy Year" className="min-w-0">
-          <div className="h-64 w-full min-w-0">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.years}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#00000022" />
-                <XAxis dataKey="year" tickFormatter={(v) => `Y${v}`} tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} width={56} />
-                <Tooltip formatter={(val) => formatINR(val)} />
-                <Bar dataKey="bonus" fill="#2B4EFF" stroke="#000000" strokeWidth={2} radius={[8, 8, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          {!data.years?.length ? (
+            <EmptyState title="No yearly bonus entries" description="Term plans pay no maturity bonus." />
+          ) : (
+            <div className="h-64 w-full min-w-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={data.years}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#00000022" />
+                  <XAxis dataKey="year" tickFormatter={(v) => `Y${v}`} tick={{ fontSize: 11 }} />
+                  <YAxis tick={{ fontSize: 11 }} width={56} />
+                  <Tooltip formatter={(val) => formatINR(val)} />
+                  <Bar dataKey="bonus" fill="#2B4EFF" stroke="#000000" strokeWidth={2} radius={[8, 8, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </Card>
 
         <Card title="Year-by-Year Breakdown">

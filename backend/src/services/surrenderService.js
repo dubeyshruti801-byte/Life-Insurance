@@ -54,7 +54,16 @@ export async function computePolicySurrenderSnapshot(conn, policy, businessDate)
   );
 
   const activeLoan = loanRows[0] || null;
-  const accruedLoan = activeLoan ? accrue(activeLoan, businessDate) : null;
+  const accruedLoan = activeLoan
+    ? accrue(
+        {
+          principalOutstanding: Number(activeLoan.principalOutstanding || 0),
+          interestOutstanding: Number(activeLoan.interestOutstanding || 0),
+          interestAccruedUpto: activeLoan.interestAccruedUpto || activeLoan.disbursedDate || businessDate,
+        },
+        businessDate
+      )
+    : null;
   const loanOutstanding = accruedLoan ? accruedLoan.totalOutstanding : 0;
 
   let eligible = true;
