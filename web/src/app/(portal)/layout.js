@@ -2,7 +2,7 @@
 import { createContext, useContext, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { apiFetch } from '@/lib/apiClient';
+import { apiFetch, clearTabToken } from '@/lib/apiClient';
 import { NAVIGATION } from '@/config/navigation';
 import { BottomNav, Drawer, Navbar, ScrollToTop, Sidebar, Skeleton } from '@/components/ui';
 
@@ -42,6 +42,7 @@ export default function PortalLayout({ children }) {
     } catch {
       // ignore
     }
+    clearTabToken();
     queryClient.clear();
     router.replace('/login');
   };

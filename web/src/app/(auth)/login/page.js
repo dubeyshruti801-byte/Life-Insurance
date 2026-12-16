@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useQueryClient } from '@tanstack/react-query';
 import { Eye, EyeOff } from 'lucide-react';
-import { apiFetch } from '@/lib/apiClient';
+import { apiFetch, setTabToken } from '@/lib/apiClient';
 import { ROLE_HOME } from '@/lib/format';
 import { Button, Card, TextField, useToast } from '@/components/ui';
 
@@ -30,6 +30,7 @@ export default function LoginPage() {
         body: { email, password },
         skipAuthRedirect: true,
       });
+      setTabToken(data.token);
       queryClient.clear();
       queryClient.setQueryData(['auth', 'me'], { user: data.user });
       push(`Welcome back, ${data.user.fullName}!`, 'mint');

@@ -1,3 +1,32 @@
+const TAB_TOKEN_KEY = 'li_tab_token';
+
+export function getTabToken() {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.sessionStorage.getItem(TAB_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setTabToken(token) {
+  if (typeof window === 'undefined') return;
+  try {
+    if (token) window.sessionStorage.setItem(TAB_TOKEN_KEY, token);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearTabToken() {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.removeItem(TAB_TOKEN_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export class ApiError extends Error {
   constructor(status, code, message, fields = {}) {
     super(message);
@@ -10,8 +39,10 @@ export class ApiError extends Error {
 export async function apiFetch(path, options = {}) {
   const url = path.startsWith('/api/v1') ? path : `/api/v1${path.startsWith('/') ? '' : '/'}${path}`;
   const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+  const tabToken = getTabToken();
   const headers = {
     ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
+    ...(tabToken ? { Authorization: `Bearer ${tabToken}` } : {}),
     ...(options.headers || {}),
   };
 
@@ -26,6 +57,7 @@ export async function apiFetch(path, options = {}) {
   });
 
   if (res.status === 401 && typeof window !== 'undefined') {
+    clearTabToken();
     const onAuthPage = ['/login', '/register', '/'].includes(window.location.pathname);
     if (!onAuthPage && !options.skipAuthRedirect) {
       window.location.href = '/login';
