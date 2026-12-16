@@ -23,6 +23,7 @@ class NbSelect<T> extends StatelessWidget {
   final ValueChanged<T?> onChanged;
   final String? hint;
   final String? errorText;
+  final FormFieldValidator<T>? validator;
 
   const NbSelect({
     super.key,
@@ -32,10 +33,12 @@ class NbSelect<T> extends StatelessWidget {
     required this.onChanged,
     this.hint,
     this.errorText,
+    this.validator,
   });
 
   @override
   Widget build(BuildContext context) {
+    final effectiveValue = options.any((o) => o.value == value) ? value : null;
     final border = OutlineInputBorder(
       borderRadius: NbRadii.controlRadius,
       borderSide: const BorderSide(
@@ -60,7 +63,9 @@ class NbSelect<T> extends StatelessWidget {
             boxShadow: const [NbShadows.compact],
           ),
           child: DropdownButtonFormField<T>(
-            initialValue: options.any((o) => o.value == value) ? value : null,
+            key: ValueKey('nb_select_${label}_$effectiveValue'),
+            initialValue: effectiveValue,
+            validator: validator,
             isExpanded: true,
             icon: const Icon(
               LucideIcons.chevronDown,

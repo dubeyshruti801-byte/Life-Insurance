@@ -145,6 +145,12 @@ class _NewProposalWizardScreenState
         _liveQuote = null;
         _quoteError = e.message;
       });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _liveQuote = null;
+        _quoteError = 'Could not fetch live quote. Please try again.';
+      });
     } finally {
       if (mounted) setState(() => _quoting = false);
     }
@@ -200,6 +206,12 @@ class _NewProposalWizardScreenState
       setState(() {
         _submitError = e.message;
         _serverFields = e.fields;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _submitError = 'Could not submit proposal. Please check inputs and retry.';
+        _serverFields = const {};
       });
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -299,7 +311,34 @@ class _NewProposalWizardScreenState
                     _StepHeader(currentStep: _step),
                     const SizedBox(height: 14),
                     if (_submitError != null) ...[
-                      NbErrorState(message: _submitError!),
+                      NbErrorState(
+                        message: _serverFields.isEmpty
+                            ? _submitError!
+                            : '$_submitError\n${_serverFields.values.join(' · ')}',
+                      ),
+                      if (_step == 3 &&
+                          _serverFields.keys.any((k) =>
+                              k.startsWith('proposer.') ||
+                              k == 'mobile' ||
+                              k == 'pan' ||
+                              k == 'dateOfBirth')) ...[
+                        const SizedBox(height: 8),
+                        NbButton(
+                          label: 'Fix proposer details',
+                          compact: true,
+                          variant: NbButtonVariant.secondary,
+                          onPressed: () => setState(() => _step = 0),
+                        ),
+                      ] else if (_step == 3 &&
+                          _serverFields.containsKey('nominees')) ...[
+                        const SizedBox(height: 8),
+                        NbButton(
+                          label: 'Fix nominees',
+                          compact: true,
+                          variant: NbButtonVariant.secondary,
+                          onPressed: () => setState(() => _step = 2),
+                        ),
+                      ],
                       const SizedBox(height: 14),
                     ],
                     NbAnimatedSwitch(
@@ -339,7 +378,8 @@ class _NewProposalWizardScreenState
             NbTextField(
               label: 'Full name',
               controller: _fullNameCtrl,
-              errorText: _serverFields['fullName'],
+              errorText:
+                  _serverFields['proposer.fullName'] ?? _serverFields['fullName'],
               validator: (v) =>
                   (v == null || v.trim().isEmpty) ? 'Enter full name' : null,
             ),
@@ -349,7 +389,8 @@ class _NewProposalWizardScreenState
               valueIso: _proposerDob,
               firstDate: DateTime(1930, 1, 1),
               lastDate: DateTime.now(),
-              errorText: _serverFields['dateOfBirth'],
+              errorText: _serverFields['proposer.dateOfBirth'] ??
+                  _serverFields['dateOfBirth'],
               onSelected: (v) => setState(() => _proposerDob = v),
               validator: (v) {
                 final dob = DateTime.tryParse(v ?? '');
@@ -386,7 +427,8 @@ class _NewProposalWizardScreenState
                 FilteringTextInputFormatter.digitsOnly,
                 LengthLimitingTextInputFormatter(10),
               ],
-              errorText: _serverFields['mobile'],
+              errorText:
+                  _serverFields['proposer.mobile'] ?? _serverFields['mobile'],
               validator: (v) => (v == null || v.trim().length != 10)
                   ? 'Enter a 10-digit mobile number'
                   : null,
@@ -396,7 +438,8 @@ class _NewProposalWizardScreenState
               label: 'Email (optional)',
               controller: _emailCtrl,
               keyboardType: TextInputType.emailAddress,
-              errorText: _serverFields['email'],
+              errorText:
+                  _serverFields['proposer.email'] ?? _serverFields['email'],
               validator: (v) {
                 final s = v?.trim() ?? '';
                 if (s.isEmpty) return null;
@@ -412,7 +455,7 @@ class _NewProposalWizardScreenState
               controller: _panCtrl,
               textCapitalization: TextCapitalization.characters,
               inputFormatters: [LengthLimitingTextInputFormatter(10)],
-              errorText: _serverFields['pan'],
+              errorText: _serverFields['proposer.pan'] ?? _serverFields['pan'],
               validator: (v) {
                 final pan = (v ?? '').trim().toUpperCase();
                 if (!_panRegex.hasMatch(pan)) {
@@ -426,7 +469,8 @@ class _NewProposalWizardScreenState
               label: 'Address',
               controller: _addressCtrl,
               maxLines: 2,
-              errorText: _serverFields['address'],
+              errorText:
+                  _serverFields['proposer.address'] ?? _serverFields['address'],
               validator: (v) =>
                   (v == null || v.trim().isEmpty) ? 'Enter address' : null,
             ),
@@ -434,7 +478,8 @@ class _NewProposalWizardScreenState
             NbTextField(
               label: 'Occupation',
               controller: _occupationCtrl,
-              errorText: _serverFields['occupation'],
+              errorText: _serverFields['proposer.occupation'] ??
+                  _serverFields['occupation'],
               validator: (v) =>
                   (v == null || v.trim().isEmpty) ? 'Enter occupation' : null,
             ),
@@ -513,7 +558,19 @@ class _NewProposalWizardScreenState
                   .toList(),
               onChanged: (v) {
                 if (v != null) {
-                  setState(() => _planId = v);
+                  final nextPlan = plans.firstWhere(
+                    (p) => p.id == v,
+                    orElse: () => activePlan,
+                  );
+                  setState(() {
+                    _planId = v;
+                    _termYears = _termYears.clamp(
+                      nextPlan.minTerm.toDouble(),
+                      nextPlan.maxTerm.toDouble(),
+                    );
+                    _liveQuote = null;
+                    _quoteError = null;
+                  });
                   _fetchLiveQuote(plans);
                 }
               },
@@ -544,14 +601,15 @@ class _NewProposalWizardScreenState
                 ),
               ],
             ),
-            Slider(
-              value: _termYears.clamp(minTerm, maxTerm),
-              min: minTerm,
-              max: maxTerm,
-              divisions: (maxTerm - minTerm).round().clamp(1, 50),
-              onChanged: (v) => setState(() => _termYears = v),
-              onChangeEnd: (_) => _fetchLiveQuote(plans),
-            ),
+            if (maxTerm > minTerm)
+              Slider(
+                value: _termYears.clamp(minTerm, maxTerm),
+                min: minTerm,
+                max: maxTerm,
+                divisions: (maxTerm - minTerm).round().clamp(1, 50),
+                onChanged: (v) => setState(() => _termYears = v),
+                onChangeEnd: (_) => _fetchLiveQuote(plans),
+              ),
             NbSelect<String>(
               label: 'Payment mode',
               value: _paymentMode,
@@ -578,7 +636,26 @@ class _NewProposalWizardScreenState
             ),
             const SizedBox(height: 12),
             if (_quoteError != null) NbErrorState(message: _quoteError!),
-            if (_liveQuote != null)
+            if (_liveQuote != null && _liveQuote!.reasons.isNotEmpty)
+              NbCard(
+                color: NbColors.coral,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Quote refused by underwriting rules',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    for (final r in _liveQuote!.reasons)
+                      Text(
+                        '• $r',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                  ],
+                ),
+              ),
+            if (_liveQuote != null && _liveQuote!.reasons.isEmpty)
               NbCard(
                 color: NbColors.mint,
                 child: Column(
@@ -609,9 +686,17 @@ class _NewProposalWizardScreenState
                   child: NbButton(
                     label: 'Next: Nominees',
                     onPressed: () {
-                      if (_step2Key.currentState!.validate()) {
-                        setState(() => _step = 2);
+                      if (!_step2Key.currentState!.validate()) return;
+                      if (_liveQuote != null &&
+                          _liveQuote!.reasons.isNotEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(_liveQuote!.reasons.join(' · ')),
+                          ),
+                        );
+                        return;
                       }
+                      setState(() => _step = 2);
                     },
                   ),
                 ),

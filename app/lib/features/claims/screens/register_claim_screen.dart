@@ -73,6 +73,11 @@ class _RegisterClaimScreenState extends ConsumerState<RegisterClaimScreen> {
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _error = e);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = ApiException(code: 'LOAD_ERROR', message: e.toString());
+      });
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -111,6 +116,12 @@ class _RegisterClaimScreenState extends ConsumerState<RegisterClaimScreen> {
       setState(() {
         _submitError = e.message;
         _fields = e.fields;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _submitError = 'Could not register claim. Please try again.';
+        _fields = const {};
       });
     } finally {
       if (mounted) setState(() => _submitting = false);

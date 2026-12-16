@@ -52,6 +52,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         _errorMessage = e.message;
         _fieldErrors = e.fields;
       });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = 'Could not sign in right now. Please try again.';
+        _fieldErrors = const {};
+      });
     } finally {
       if (mounted) {
         setState(() => _submitting = false);

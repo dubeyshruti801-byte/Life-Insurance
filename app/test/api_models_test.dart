@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:life_insurance_app/core/network/api_client.dart';
 import 'package:life_insurance_app/core/network/api_exception.dart';
@@ -14,6 +15,48 @@ import 'package:life_insurance_app/features/proposals/data/proposal_models.dart'
 import 'package:life_insurance_app/features/quote/data/quote_models.dart';
 import 'package:life_insurance_app/features/reports/data/report_models.dart';
 import 'package:life_insurance_app/shared/widgets/nb_report_list.dart';
+
+class _FailingSecureStorage extends FlutterSecureStorage {
+  @override
+  Future<String?> read({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    throw StateError('crypto.subtle unavailable over plain HTTP');
+  }
+
+  @override
+  Future<void> write({
+    required String key,
+    required String? value,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    throw StateError('crypto.subtle unavailable over plain HTTP');
+  }
+
+  @override
+  Future<void> delete({
+    required String key,
+    AppleOptions? iOptions,
+    AndroidOptions? aOptions,
+    LinuxOptions? lOptions,
+    WebOptions? webOptions,
+    AppleOptions? mOptions,
+    WindowsOptions? wOptions,
+  }) async {
+    throw StateError('crypto.subtle unavailable over plain HTTP');
+  }
+}
 
 class _InMemoryTokenStorage extends TokenStorage {
   String? _token;
@@ -346,6 +389,17 @@ void main() {
       expect(proposalDetail.summary.hasFirstReceipt, isTrue);
       expect(proposalDetail.proposer?.fullName, 'Aarav Sharma');
       expect(proposalDetail.proposer?.pan, 'ABCDE1234F');
+    });
+
+    test('TokenStorage falls back to memory without throwing when secure store fails',
+        () async {
+      final storage = TokenStorage(_FailingSecureStorage());
+      await storage.saveToken('tok-http-fallback');
+      expect(await storage.readToken(), 'tok-http-fallback');
+      await storage.markOnboardingSeen();
+      expect(await storage.hasSeenOnboarding(), isTrue);
+      await storage.clearToken();
+      expect(await storage.readToken(), isNull);
     });
   });
 }

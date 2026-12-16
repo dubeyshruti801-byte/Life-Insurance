@@ -69,6 +69,11 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _error = e);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = ApiException(code: 'LOAD_ERROR', message: e.toString());
+      });
     } finally {
       if (mounted) setState(() => _loadingPolicies = false);
     }
@@ -116,6 +121,12 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
       setState(() {
         _submitError = e.message;
         _fields = e.fields;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _submitError = 'Could not record payment. Please check details and retry.';
+        _fields = const {};
       });
     } finally {
       if (mounted) setState(() => _submitting = false);

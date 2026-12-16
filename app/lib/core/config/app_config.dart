@@ -11,6 +11,10 @@ abstract final class AppConfig {
           ? _definedApiUrl.substring(0, _definedApiUrl.length - 1)
           : _definedApiUrl;
     }
+    if (kIsWeb && Uri.base.host.isNotEmpty) {
+      final scheme = Uri.base.scheme == 'https' ? 'https' : 'http';
+      return '$scheme://${Uri.base.host}:4000/api/v1';
+    }
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       return 'http://10.0.2.2:4000/api/v1';
     }

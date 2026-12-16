@@ -85,7 +85,9 @@ class AuthNotifier extends Notifier<AuthState> {
     try {
       final user = await repo.me();
       if (!user.isAllowedOnMobile) {
-        await repo.logout();
+        try {
+          await repo.logout();
+        } catch (_) {}
         await storage.clearToken();
         if (!ref.mounted) return;
         state = AuthState(
@@ -117,11 +119,13 @@ class AuthNotifier extends Notifier<AuthState> {
     final storage = ref.read(tokenStorageProvider);
     final repo = ref.read(authRepositoryProvider);
 
-    final result = await repo.login(email: email, password: password);
+    final result = await repo.login(email: email.trim(), password: password);
     await storage.saveToken(result.token);
 
     if (!result.user.isAllowedOnMobile) {
-      await repo.logout();
+      try {
+        await repo.logout();
+      } catch (_) {}
       await storage.clearToken();
       throw const ApiException(
         statusCode: 403,
@@ -142,7 +146,9 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<void> logout() async {
     final storage = ref.read(tokenStorageProvider);
     final repo = ref.read(authRepositoryProvider);
-    await repo.logout();
+    try {
+      await repo.logout();
+    } catch (_) {}
     await storage.clearToken();
     if (!ref.mounted) return;
     state = state.copyWith(clearUser: true, clearNotice: true);
