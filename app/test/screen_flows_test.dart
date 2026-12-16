@@ -1,0 +1,724 @@
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:life_insurance_app/core/network/api_client.dart';
+import 'package:life_insurance_app/core/network/api_providers.dart';
+import 'package:life_insurance_app/core/network/token_storage.dart';
+import 'package:life_insurance_app/core/theme/nb_theme.dart';
+import 'package:life_insurance_app/features/auth/data/auth_models.dart';
+import 'package:life_insurance_app/features/auth/providers/auth_provider.dart';
+import 'package:life_insurance_app/features/auth/screens/login_screen.dart';
+import 'package:life_insurance_app/features/claims/screens/claims_list_screen.dart';
+import 'package:life_insurance_app/features/claims/screens/register_claim_screen.dart';
+import 'package:life_insurance_app/features/home/screens/agent_home_screen.dart';
+import 'package:life_insurance_app/features/home/screens/customer_home_screen.dart';
+import 'package:life_insurance_app/features/home/screens/more_screen.dart';
+import 'package:life_insurance_app/features/payments/screens/due_list_screen.dart';
+import 'package:life_insurance_app/features/payments/screens/record_payment_screen.dart';
+import 'package:life_insurance_app/features/policies/screens/loan_screen.dart';
+import 'package:life_insurance_app/features/policies/screens/maturity_screen.dart';
+import 'package:life_insurance_app/features/policies/screens/policies_list_screen.dart';
+import 'package:life_insurance_app/features/policies/screens/policy_detail_screen.dart';
+import 'package:life_insurance_app/features/policies/screens/policy_receipts_screen.dart';
+import 'package:life_insurance_app/features/policies/screens/policy_schedule_screen.dart';
+import 'package:life_insurance_app/features/policies/screens/revival_screen.dart';
+import 'package:life_insurance_app/features/policies/screens/surrender_screen.dart';
+import 'package:life_insurance_app/features/policies/screens/timeline_screen.dart';
+import 'package:life_insurance_app/features/proposals/screens/customers_proposals_screen.dart';
+import 'package:life_insurance_app/features/proposals/screens/new_proposal_wizard_screen.dart';
+import 'package:life_insurance_app/features/proposals/screens/proposal_detail_screen.dart';
+import 'package:life_insurance_app/features/quote/screens/quote_screen.dart';
+import 'package:life_insurance_app/features/reports/screens/agent_reports_screen.dart';
+import 'package:life_insurance_app/shared/widgets/nb_widgets.dart';
+
+class _MemStorage extends TokenStorage {
+  String? token = 'test-token';
+  @override
+  Future<String?> readToken() async => token;
+  @override
+  Future<void> saveToken(String t) async => token = t;
+  @override
+  Future<void> clearToken() async => token = null;
+}
+
+class _ApiTestAdapter implements HttpClientAdapter {
+  final List<String> pathsCalled = [];
+  bool simulateOffline = false;
+
+  @override
+  void close({bool force = false}) {}
+
+  ResponseBody _json(dynamic data, [int status = 200]) {
+    return ResponseBody.fromString(
+      jsonEncode(data),
+      status,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    pathsCalled.add('${options.method} ${options.path}');
+    if (simulateOffline) {
+      throw DioException(
+        requestOptions: options,
+        type: DioExceptionType.connectionError,
+        message: 'Connection refused',
+      );
+    }
+
+    final p = options.path;
+    if (p == '/auth/login') {
+      return _json({
+        'success': true,
+        'data': {
+          'token': 'staff-tok',
+          'user': {
+            'id': 9,
+            'fullName': 'Cashier One',
+            'email': 'cashier@demo.in',
+            'role': 'CASHIER',
+          },
+        },
+      });
+    }
+    if (p == '/auth/logout') {
+      return _json({'success': true, 'data': {}});
+    }
+    if (p == '/plans' || p == '/plans/public') {
+      return _json({
+        'success': true,
+        'data': [
+          {
+            'id': 1,
+            'code': 'END01',
+            'name': 'Secure Endowment',
+            'planType': 'ENDOWMENT',
+            'minEntryAge': 18,
+            'maxEntryAge': 55,
+            'minTerm': 10,
+            'maxTerm': 30,
+            'maxMaturityAge': 65,
+            'minSumAssured': 100000,
+            'maxSumAssured': 10000000,
+            'sumAssuredStep': 10000,
+            'bonusRatePer1000': 45,
+            'graceDays': 30,
+            'graceDaysMonthly': 15,
+            'isActive': true,
+          },
+        ],
+      });
+    }
+    if (p == '/quotes' || p == '/quotes/public') {
+      return _json({
+        'success': true,
+        'data': {
+          'age': 30,
+          'ratePer1000': 4.5,
+          'basePremium': 4500,
+          'termFactor': 1.0,
+          'rebate': 200,
+          'tobaccoExtra': 0,
+          'annualPremium': 4300,
+          'modalLoading': 6,
+          'installmentsPerYear': 12,
+          'installmentPremium': 379.83,
+        },
+      });
+    }
+    if (p == '/policies') {
+      return _json({
+        'success': true,
+        'data': {
+          'items': [
+            {
+              'id': 1,
+              'policyNumber': 'LI000001',
+              'status': 'IN_FORCE',
+              'sumAssured': 1000000,
+              'termYears': 20,
+              'paymentMode': 'YEARLY',
+              'installmentPremium': 4300,
+              'annualPremium': 4300,
+              'commencementDate': '2021-01-01',
+              'maturityDate': '2041-01-01',
+              'plan': {'name': 'Secure Endowment', 'planType': 'ENDOWMENT'},
+              'proposer': {'id': 1, 'fullName': 'Aarav Sharma', 'mobile': '9876543210'},
+              'nextDue': {'dueDate': '2026-12-20', 'amount': 4300},
+              'yearsPaid': 5,
+            },
+          ],
+          'total': 1,
+          'page': 1,
+          'limit': 50,
+        },
+      });
+    }
+    if (p == '/policies/1') {
+      return _json({
+        'success': true,
+        'data': {
+          'id': 1,
+          'policyNumber': 'LI000001',
+          'status': 'IN_FORCE',
+          'sumAssured': 1000000,
+          'termYears': 20,
+          'paymentMode': 'YEARLY',
+          'installmentPremium': 4300,
+          'annualPremium': 4300,
+          'commencementDate': '2021-01-01',
+          'maturityDate': '2041-01-01',
+          'plan': {'name': 'Secure Endowment', 'planType': 'ENDOWMENT'},
+          'proposer': {
+            'id': 1,
+            'fullName': 'Aarav Sharma',
+            'mobile': '9876543210',
+            'pan': 'ABCDE1234F',
+          },
+          'nominees': [
+            {
+              'id': 1,
+              'fullName': 'Meera Sharma',
+              'relation': 'SPOUSE',
+              'dateOfBirth': '1994-05-01',
+              'sharePercent': 100,
+            },
+          ],
+          'nextDue': {'dueDate': '2026-12-20', 'amount': 4300},
+          'overdueCount': 0,
+          'yearsPaid': 5,
+        },
+      });
+    }
+    if (p == '/policies/1/schedule') {
+      return _json({
+        'success': true,
+        'data': [
+          {
+            'id': 1,
+            'installmentNumber': 1,
+            'dueDate': '2021-01-01',
+            'amount': 4300,
+            'status': 'PAID',
+            'paidDate': '2021-01-01',
+          },
+        ],
+      });
+    }
+    if (p == '/policies/1/receipts' || p == '/receipts') {
+      return _json({
+        'success': true,
+        'data': {
+          'items': [
+            {
+              'id': 1,
+              'policyId': 1,
+              'policyNumber': 'LI000001',
+              'receiptNumber': 'RC000001',
+              'receiptType': 'FIRST_PREMIUM',
+              'paymentMethod': 'UPI',
+              'referenceNumber': 'UPI123',
+              'amount': 4300,
+              'receiptDate': '2021-01-01',
+            },
+          ],
+          'total': 1,
+          'page': 1,
+          'limit': 20,
+        },
+      });
+    }
+    if (p == '/proposers') {
+      return _json({
+        'success': true,
+        'data': {
+          'items': [
+            {
+              'id': 1,
+              'fullName': 'Aarav Sharma',
+              'dateOfBirth': '1996-01-01',
+              'gender': 'MALE',
+              'mobile': '9876543210',
+              'email': 'aarav@demo.in',
+              'pan': 'ABCDE1234F',
+              'address': 'Pune',
+              'occupation': 'Engineer',
+              'tobaccoUse': false,
+            },
+          ],
+          'total': 1,
+          'page': 1,
+          'limit': 20,
+        },
+      });
+    }
+    if (p == '/proposals') {
+      return _json({
+        'success': true,
+        'data': {
+          'items': [
+            {
+              'id': 1,
+              'proposalNumber': 'PR000001',
+              'status': 'PENDING',
+              'proposerName': 'Aarav Sharma',
+              'planName': 'Secure Endowment',
+              'sumAssured': 1000000,
+              'termYears': 20,
+              'paymentMode': 'YEARLY',
+              'installmentPremium': 4300,
+            },
+          ],
+          'total': 1,
+          'page': 1,
+          'limit': 20,
+        },
+      });
+    }
+    if (p == '/proposals/1') {
+      return _json({
+        'success': true,
+        'data': {
+          'id': 1,
+          'proposalNumber': 'PR000001',
+          'status': 'PENDING',
+          'proposerName': 'Aarav Sharma',
+          'planName': 'Secure Endowment',
+          'sumAssured': 1000000,
+          'termYears': 20,
+          'paymentMode': 'YEARLY',
+          'installmentPremium': 4300,
+          'annualPremium': 4300,
+          'nominees': [],
+        },
+      });
+    }
+    if (p == '/installments') {
+      return _json({
+        'success': true,
+        'data': {
+          'items': [
+            {
+              'id': 5,
+              'policyId': 1,
+              'policyNumber': 'LI000001',
+              'proposerName': 'Aarav Sharma',
+              'planName': 'Secure Endowment',
+              'paymentMode': 'YEARLY',
+              'agentName': 'Agent One',
+              'dueDate': '2026-12-01',
+              'amount': 4300,
+              'status': 'DUE',
+              'daysOverdue': 15,
+              'lapseRisk': 'IN_GRACE',
+            },
+          ],
+          'total': 1,
+          'page': 1,
+          'limit': 20,
+        },
+      });
+    }
+    if (p == '/claims') {
+      return _json({
+        'success': true,
+        'data': {
+          'items': [
+            {
+              'id': 1,
+              'policyId': 1,
+              'claimNumber': 'CL000001',
+              'policyNumber': 'LI000001',
+              'status': 'REGISTERED',
+              'dateOfDeath': '2026-12-10',
+              'causeCategory': 'NATURAL',
+              'causeOfDeath': 'Cardiac arrest',
+              'isEarlyClaim': false,
+              'grossAmount': 1225000,
+              'loanDeducted': 110000,
+              'netPayable': 1115000,
+            },
+          ],
+          'total': 1,
+          'page': 1,
+          'limit': 20,
+        },
+      });
+    }
+    if (p == '/loans') {
+      return _json({
+        'success': true,
+        'data': {
+          'items': [
+            {
+              'id': 10,
+              'policyId': 1,
+              'status': 'APPROVED',
+              'principalRequested': 110250,
+              'principalApproved': 110250,
+              'principalOutstanding': 110250,
+              'interestOutstanding': 0,
+              'totalOutstanding': 110250,
+              'interestRate': 10,
+              'transactions': [],
+            },
+          ],
+        },
+      });
+    }
+    if (p == '/loans/eligibility/1') {
+      return _json({
+        'success': true,
+        'data': {
+          'eligible': true,
+          'reason': null,
+          'surrenderValue': 137812.5,
+          'maxLoan': 110250,
+          'openLoanId': 10,
+        },
+      });
+    }
+    if (p == '/loans/10') {
+      return _json({
+        'success': true,
+        'data': {
+          'id': 10,
+          'policyId': 1,
+          'status': 'APPROVED',
+          'principalRequested': 110250,
+          'principalApproved': 110250,
+          'principalOutstanding': 110250,
+          'interestOutstanding': 0,
+          'totalOutstanding': 110250,
+          'interestRate': 10,
+          'transactions': [
+            {
+              'id': 1,
+              'type': 'DISBURSEMENT',
+              'amount': 110250,
+              'interestPart': 0,
+              'principalPart': 110250,
+              'txnDate': '2026-12-01',
+            },
+          ],
+        },
+      });
+    }
+    if (p == '/surrenders/value/1') {
+      return _json({
+        'success': true,
+        'data': {
+          'eligible': true,
+          'yearsPaid': 5,
+          'gsv': 5160,
+          'ssv': 137812.5,
+          'factor': 0.45,
+          'surrenderValue': 137812.5,
+          'loanOutstanding': 0,
+          'netPayable': 137812.5,
+          'paidUpSumAssured': 250000,
+          'bonus': 56250,
+        },
+      });
+    }
+    if (p == '/surrenders') {
+      return _json({'success': true, 'data': {'items': []}});
+    }
+    if (p == '/revivals/quote/1') {
+      return _json({
+        'success': true,
+        'data': {
+          'ok': true,
+          'arrearsAmount': 4300,
+          'interestAmount': 195.09,
+          'totalAmount': 4495.09,
+          'daysElapsed': 184,
+          'healthDeclarationRequired': true,
+        },
+      });
+    }
+    if (p == '/revivals') {
+      return _json({'success': true, 'data': {'items': []}});
+    }
+    if (p == '/maturity/1') {
+      return _json({
+        'success': true,
+        'data': {
+          'asOnDate': '2041-01-01',
+          'sumAssured': 1000000,
+          'years': [
+            {'year': 1, 'paidOnTime': true, 'bonus': 45000},
+            {'year': 2, 'paidOnTime': true, 'bonus': 45000},
+          ],
+          'totalBonus': 900000,
+          'terminalBonus': 50000,
+          'total': 1950000,
+        },
+      });
+    }
+    if (p == '/timeline/1') {
+      return _json({
+        'success': true,
+        'data': {
+          'items': [
+            {
+              'fromStatus': null,
+              'toStatus': 'IN_FORCE',
+              'reason': 'Policy issued',
+              'businessDate': '2021-01-01',
+              'userName': 'Underwriter One',
+            },
+          ],
+        },
+      });
+    }
+    if (p == '/dashboard/summary') {
+      return _json({
+        'success': true,
+        'data': {
+          'month': '2026-12',
+          'policiesIssued': 3,
+          'premiumCollected': 12900,
+          'installmentsOverdue': 1,
+          'policiesLapsed': 0,
+          'openClaims': 1,
+          'loanOutstanding': 110250,
+        },
+      });
+    }
+    if (p == '/reports/premiumDue') {
+      return _json({
+        'success': true,
+        'data': {
+          'columns': [
+            {'key': 'policyNumber', 'label': 'Policy', 'type': 'text'},
+            {'key': 'amount', 'label': 'Amount', 'type': 'money'},
+          ],
+          'rows': [
+            {'policyNumber': 'LI000001', 'amount': 4300},
+          ],
+          'totals': {'amount': 4300},
+        },
+      });
+    }
+    if (p == '/claims/documents') {
+      return _json({
+        'success': true,
+        'data': {
+          'documents': [
+            'Claim form',
+            'Death certificate',
+            'Policy document',
+            'Nominee identity and bank proof',
+          ],
+        },
+      });
+    }
+
+    return _json({'success': true, 'data': {}});
+  }
+}
+
+class _FixedAuthNotifier extends AuthNotifier {
+  final AuthUser _user;
+  _FixedAuthNotifier(this._user);
+
+  @override
+  AuthState build() => AuthState(initialized: true, seenOnboarding: true, user: _user);
+}
+
+void main() {
+  setUpAll(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
+  });
+
+  Widget buildApp(
+    Widget screen,
+    _ApiTestAdapter adapter, {
+    AuthUser? user,
+    Size size = const Size(360, 800),
+  }) {
+    final storage = _MemStorage();
+    final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
+    dio.httpClientAdapter = adapter;
+    final client = ApiClient(tokenStorage: storage, dio: dio);
+
+    return ProviderScope(
+      key: UniqueKey(),
+      overrides: [
+        tokenStorageProvider.overrideWithValue(storage),
+        apiClientProvider.overrideWithValue(client),
+        if (user != null)
+          authProvider.overrideWith(() => _FixedAuthNotifier(user)),
+      ],
+      child: MediaQuery(
+        data: MediaQueryData(size: size, disableAnimations: true),
+        child: MaterialApp(
+          theme: buildNbTheme(),
+          home: screen,
+        ),
+      ),
+    );
+  }
+
+  testWidgets('Staff login shows "Please use the web portal"', (tester) async {
+    final adapter = _ApiTestAdapter();
+    await tester.pumpWidget(buildApp(const LoginScreen(), adapter));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+        find.byType(TextFormField).at(0), 'cashier@demo.in');
+    await tester.enterText(find.byType(TextFormField).at(1), 'pass1234');
+    await tester.tap(find.widgetWithText(NbButton, 'Sign in'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Please use the web portal'), findsOneWidget);
+    expect(adapter.pathsCalled, contains('POST /auth/login'));
+    expect(adapter.pathsCalled, contains('POST /auth/logout'));
+  });
+
+  testWidgets('QuoteScreen connects to real quote API and displays AC-1 + offline error',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final adapter = _ApiTestAdapter();
+    await tester.pumpWidget(buildApp(const QuoteScreen(isPublic: true), adapter));
+    await tester.pumpAndSettle();
+
+    final calcBtn = find.text('Calculate premium');
+    await tester.ensureVisible(calcBtn);
+    await tester.tap(calcBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('₹379.83'), findsNWidgets(2));
+    expect(find.text('Show your working'), findsOneWidget);
+    expect(adapter.pathsCalled, contains('POST /quotes/public'));
+
+    // Verify offline error state renders cleanly
+    adapter.simulateOffline = true;
+    await tester.ensureVisible(calcBtn);
+    await tester.tap(calcBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('Connection issue'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Customer & Agent homes, Surrender, Loan, Revival, Maturity, Timeline, Claims & Reports connect to real APIs',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final customer = AuthUser(
+      id: 2,
+      fullName: 'Aarav',
+      email: 'customer1@demo.in',
+      roleRaw: 'CUSTOMER',
+    );
+    final agent = AuthUser(
+      id: 3,
+      fullName: 'Agent One',
+      email: 'agent1@demo.in',
+      roleRaw: 'AGENT',
+    );
+
+    final adapter = _ApiTestAdapter();
+    await tester.pumpWidget(
+      buildApp(const Scaffold(body: CustomerHomeScreen()), adapter, user: customer),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('LI000001'), findsOneWidget);
+    expect(find.text('₹1,10,250.00'), findsOneWidget);
+
+    await tester.pumpWidget(
+      buildApp(const Scaffold(body: AgentHomeScreen()), adapter, user: agent),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('₹12,900.00'), findsOneWidget);
+    expect(adapter.pathsCalled, contains('GET /dashboard/summary'));
+
+    await tester.pumpWidget(buildApp(const SurrenderScreen(policyId: 1), adapter, user: customer));
+    await tester.pumpAndSettle();
+    expect(find.text('₹1,37,812.50'), findsWidgets);
+
+    await tester.pumpWidget(buildApp(const LoanScreen(policyId: 1), adapter, user: customer));
+    await tester.pumpAndSettle();
+    expect(find.text('₹1,10,250.00'), findsWidgets);
+
+    await tester.pumpWidget(buildApp(const RevivalScreen(policyId: 1), adapter, user: customer));
+    await tester.pumpAndSettle();
+    expect(find.text('₹4,495.09'), findsWidgets);
+
+    await tester.pumpWidget(buildApp(const MaturityScreen(policyId: 1), adapter, user: customer));
+    await tester.pumpAndSettle();
+    expect(find.text('₹19,50,000.00'), findsWidgets);
+
+    await tester.pumpWidget(buildApp(const TimelineScreen(policyId: 1), adapter, user: customer));
+    await tester.pumpAndSettle();
+    expect(find.text('Policy issued'), findsOneWidget);
+
+    await tester.pumpWidget(buildApp(const RegisterClaimScreen(), adapter, user: agent));
+    await tester.pumpAndSettle();
+    expect(find.text('Required documents checklist'), findsOneWidget);
+
+    await tester.pumpWidget(buildApp(const AgentReportsScreen(), adapter, user: agent));
+    await tester.pumpAndSettle();
+    expect(find.text('LI000001'), findsOneWidget);
+
+    await tester.pumpWidget(buildApp(const PoliciesListScreen(), adapter, user: customer));
+    await tester.pumpAndSettle();
+    expect(find.text('LI000001'), findsOneWidget);
+
+    await tester.pumpWidget(buildApp(const PolicyDetailScreen(policyId: 1), adapter, user: customer));
+    await tester.pumpAndSettle();
+    expect(find.text('Meera Sharma (Spouse)'), findsOneWidget);
+
+    await tester.pumpWidget(buildApp(const PolicyScheduleScreen(policyId: 1), adapter, user: customer));
+    await tester.pumpAndSettle();
+    expect(find.text('Instalment #1'), findsOneWidget);
+
+    await tester.pumpWidget(buildApp(const PolicyReceiptsScreen(policyId: 1), adapter, user: customer));
+    await tester.pumpAndSettle();
+    expect(find.text('RC000001'), findsOneWidget);
+
+    await tester.pumpWidget(buildApp(const DueListScreen(), adapter, user: agent));
+    await tester.pumpAndSettle();
+    expect(find.text('15 days overdue (Yearly)'), findsOneWidget);
+
+    await tester.pumpWidget(buildApp(const RecordPaymentScreen(), adapter, user: agent));
+    await tester.pumpAndSettle();
+    expect(find.text('Whole instalments (BR-07)'), findsOneWidget);
+
+    await tester.pumpWidget(buildApp(const CustomersProposalsScreen(), adapter, user: agent));
+    await tester.pumpAndSettle();
+    expect(find.text('Aarav Sharma'), findsOneWidget);
+
+    await tester.pumpWidget(buildApp(const NewProposalWizardScreen(), adapter, user: agent));
+    await tester.pumpAndSettle();
+    expect(find.text('1. Proposer details (FR-05)'), findsOneWidget);
+
+    await tester.pumpWidget(buildApp(const ProposalDetailScreen(proposalId: 1), adapter, user: agent));
+    await tester.pumpAndSettle();
+    expect(find.text('PR000001'), findsOneWidget);
+
+    await tester.pumpWidget(buildApp(const ClaimsListScreen(), adapter, user: agent));
+    await tester.pumpAndSettle();
+    expect(find.text('CL000001'), findsOneWidget);
+
+    await tester.pumpWidget(buildApp(const Scaffold(body: MoreScreen()), adapter, user: agent));
+    await tester.pumpAndSettle();
+    expect(find.text('Agent reports (FR-26)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
