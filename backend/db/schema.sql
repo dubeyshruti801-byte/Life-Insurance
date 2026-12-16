@@ -1,0 +1,139 @@
+-- Life Insurance schema (MySQL 8.4 LTS or newer). Owner: Phase 0. Change only through Member 1.
+-- Money: DECIMAL(14,2). Business dates: DATE. Column names are camelCase and are the API field names.
+CREATE TABLE users (
+  id INT AUTO_INCREMENT PRIMARY KEY, fullName VARCHAR(120) NOT NULL, email VARCHAR(160) NOT NULL UNIQUE,
+  mobile VARCHAR(15), passwordHash VARCHAR(100) NOT NULL,
+  role ENUM('ADMIN','UNDERWRITER','CASHIER','CLAIMS_OFFICER','AGENT','CUSTOMER') NOT NULL,
+  isActive BOOLEAN NOT NULL DEFAULT TRUE, failedAttempts INT NOT NULL DEFAULT 0, lockedUntil DATETIME NULL,
+  createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE sessions (
+  id INT AUTO_INCREMENT PRIMARY KEY, userId INT NOT NULL, tokenHash CHAR(64) NOT NULL UNIQUE,
+  lastActivityAt DATETIME NOT NULL, createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (userId) REFERENCES users(id)
+);
+CREATE TABLE accessRequests (
+  id INT AUTO_INCREMENT PRIMARY KEY, fullName VARCHAR(120) NOT NULL, email VARCHAR(160) NOT NULL, mobile VARCHAR(15) NOT NULL,
+  requestedRole ENUM('AGENT','CUSTOMER') NOT NULL, message VARCHAR(500),
+  status ENUM('PENDING','APPROVED','REJECTED') NOT NULL DEFAULT 'PENDING', decidedBy INT NULL, decidedAt DATETIME NULL,
+  createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE settings ( settingKey VARCHAR(60) PRIMARY KEY, settingValue JSON NOT NULL );
+CREATE TABLE plans (
+  id INT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(20) NOT NULL UNIQUE, name VARCHAR(100) NOT NULL,
+  planType ENUM('ENDOWMENT','TERM') NOT NULL, minEntryAge INT NOT NULL, maxEntryAge INT NOT NULL,
+  minTerm INT NOT NULL, maxTerm INT NOT NULL, maxMaturityAge INT NOT NULL,
+  minSumAssured DECIMAL(14,2) NOT NULL, maxSumAssured DECIMAL(14,2) NOT NULL, sumAssuredStep INT NOT NULL,
+  bonusRatePer1000 DECIMAL(8,2) NOT NULL DEFAULT 0, graceDays INT NOT NULL DEFAULT 30, graceDaysMonthly INT NOT NULL DEFAULT 15,
+  isActive BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE TABLE planRates (
+  id INT AUTO_INCREMENT PRIMARY KEY, planId INT NOT NULL, minAge INT NOT NULL, maxAge INT NOT NULL,
+  ratePer1000 DECIMAL(8,2) NOT NULL, FOREIGN KEY (planId) REFERENCES plans(id)
+);
+CREATE TABLE proposers (
+  id INT AUTO_INCREMENT PRIMARY KEY, userId INT NULL, agentId INT NULL, fullName VARCHAR(120) NOT NULL,
+  dateOfBirth DATE NOT NULL, gender ENUM('MALE','FEMALE','OTHER') NOT NULL, mobile VARCHAR(15) NOT NULL UNIQUE,
+  email VARCHAR(160), pan CHAR(10) NOT NULL UNIQUE, address VARCHAR(400) NOT NULL, occupation VARCHAR(100) NOT NULL,
+  tobaccoUse BOOLEAN NOT NULL, FOREIGN KEY (userId) REFERENCES users(id), FOREIGN KEY (agentId) REFERENCES users(id)
+);
+CREATE TABLE proposals (
+  id INT AUTO_INCREMENT PRIMARY KEY, proposalNumber VARCHAR(20) NOT NULL UNIQUE, proposerId INT NOT NULL, planId INT NOT NULL,
+  agentId INT NULL, sumAssured DECIMAL(14,2) NOT NULL, termYears INT NOT NULL,
+  paymentMode ENUM('YEARLY','HALF_YEARLY','QUARTERLY','MONTHLY') NOT NULL,
+  annualPremium DECIMAL(14,2) NOT NULL, installmentPremium DECIMAL(14,2) NOT NULL, premiumBreakdown JSON NOT NULL,
+  status ENUM('PENDING','APPROVED','DECLINED','ISSUED') NOT NULL DEFAULT 'PENDING', declineReason VARCHAR(300),
+  decidedBy INT NULL, decidedAt DATETIME NULL, createdBy INT NOT NULL, createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (proposerId) REFERENCES proposers(id), FOREIGN KEY (planId) REFERENCES plans(id)
+);
+CREATE TABLE nominees (
+  id INT AUTO_INCREMENT PRIMARY KEY, proposalId INT NOT NULL, fullName VARCHAR(120) NOT NULL, relation VARCHAR(40) NOT NULL,
+  dateOfBirth DATE NOT NULL, sharePercent DECIMAL(5,2) NOT NULL, isDeceased BOOLEAN NOT NULL DEFAULT FALSE,
+  appointeeName VARCHAR(120), appointeeRelation VARCHAR(40), FOREIGN KEY (proposalId) REFERENCES proposals(id)
+);
+CREATE TABLE policies (
+  id INT AUTO_INCREMENT PRIMARY KEY, policyNumber VARCHAR(20) NOT NULL UNIQUE, proposalId INT NOT NULL UNIQUE,
+  proposerId INT NOT NULL, planId INT NOT NULL, agentId INT NULL, sumAssured DECIMAL(14,2) NOT NULL, termYears INT NOT NULL,
+  paymentMode ENUM('YEARLY','HALF_YEARLY','QUARTERLY','MONTHLY') NOT NULL,
+  annualPremium DECIMAL(14,2) NOT NULL, installmentPremium DECIMAL(14,2) NOT NULL,
+  commencementDate DATE NOT NULL, maturityDate DATE NOT NULL,
+  status ENUM('IN_FORCE','LAPSED','PAID_UP','SURRENDERED','FORECLOSED','MATURED','DEATHCLAIMED') NOT NULL,
+  paidUpSumAssured DECIMAL(14,2) NULL, lastRevivalDate DATE NULL,
+  FOREIGN KEY (proposalId) REFERENCES proposals(id), FOREIGN KEY (proposerId) REFERENCES proposers(id),
+  FOREIGN KEY (planId) REFERENCES plans(id)
+);
+CREATE TABLE receipts (
+  id INT AUTO_INCREMENT PRIMARY KEY, receiptNumber VARCHAR(20) NOT NULL UNIQUE, proposalId INT NULL, policyId INT NULL,
+  receiptType ENUM('FIRST_PREMIUM','RENEWAL','REVIVAL','REVERSAL') NOT NULL, amount DECIMAL(14,2) NOT NULL,
+  paymentMethod ENUM('CASH','CHEQUE','UPI','NET_BANKING') NOT NULL, referenceNumber VARCHAR(60), receiptDate DATE NOT NULL,
+  reversesReceiptId INT NULL UNIQUE, reason VARCHAR(300), createdBy INT NOT NULL, createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (proposalId) REFERENCES proposals(id), FOREIGN KEY (policyId) REFERENCES policies(id),
+  FOREIGN KEY (reversesReceiptId) REFERENCES receipts(id)
+);
+CREATE TABLE installments (
+  id INT AUTO_INCREMENT PRIMARY KEY, policyId INT NOT NULL, installmentNumber INT NOT NULL, dueDate DATE NOT NULL,
+  amount DECIMAL(14,2) NOT NULL, status ENUM('DUE','PAID') NOT NULL DEFAULT 'DUE', paidDate DATE NULL, receiptId INT NULL,
+  UNIQUE (policyId, installmentNumber), INDEX (status, dueDate),
+  FOREIGN KEY (policyId) REFERENCES policies(id), FOREIGN KEY (receiptId) REFERENCES receipts(id)
+);
+CREATE TABLE receiptAllocations (
+  receiptId INT NOT NULL, installmentId INT NOT NULL, PRIMARY KEY (receiptId, installmentId),
+  FOREIGN KEY (receiptId) REFERENCES receipts(id), FOREIGN KEY (installmentId) REFERENCES installments(id)
+);
+CREATE TABLE policyStatusHistory (
+  id INT AUTO_INCREMENT PRIMARY KEY, policyId INT NOT NULL, fromStatus VARCHAR(20) NOT NULL, toStatus VARCHAR(20) NOT NULL,
+  reason VARCHAR(300) NOT NULL, changedBy INT NULL, businessDate DATE NOT NULL, changedAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (policyId) REFERENCES policies(id)
+);
+CREATE TABLE revivalRequests (
+  id INT AUTO_INCREMENT PRIMARY KEY, policyId INT NOT NULL, requestDate DATE NOT NULL, arrearsAmount DECIMAL(14,2) NOT NULL,
+  interestAmount DECIMAL(14,2) NOT NULL, totalAmount DECIMAL(14,2) NOT NULL, daysElapsed INT NOT NULL,
+  healthDeclarationRequired BOOLEAN NOT NULL, healthDeclaration VARCHAR(1000),
+  status ENUM('PENDING','APPROVED','DECLINED','COMPLETED') NOT NULL DEFAULT 'PENDING', reason VARCHAR(300),
+  requestedBy INT NOT NULL, decidedBy INT NULL, receiptId INT NULL,
+  openPolicyId INT AS (IF(status IN ('PENDING','APPROVED'), policyId, NULL)) STORED UNIQUE,
+  FOREIGN KEY (policyId) REFERENCES policies(id)
+);
+CREATE TABLE loans (
+  id INT AUTO_INCREMENT PRIMARY KEY, policyId INT NOT NULL, principalRequested DECIMAL(14,2) NOT NULL,
+  principalApproved DECIMAL(14,2) NULL, principalOutstanding DECIMAL(14,2) NOT NULL DEFAULT 0,
+  interestOutstanding DECIMAL(14,2) NOT NULL DEFAULT 0, interestAccruedUpto DATE NULL, disbursedDate DATE NULL,
+  status ENUM('REQUESTED','APPROVED','REJECTED','CLOSED','FORECLOSED') NOT NULL DEFAULT 'REQUESTED',
+  reason VARCHAR(300), requestedBy INT NOT NULL, decidedBy INT NULL,
+  openFlag INT AS (IF(status IN ('REQUESTED','APPROVED'), policyId, NULL)) STORED UNIQUE,
+  FOREIGN KEY (policyId) REFERENCES policies(id)
+);
+CREATE TABLE loanTransactions (
+  id INT AUTO_INCREMENT PRIMARY KEY, loanId INT NOT NULL, type ENUM('DISBURSEMENT','REPAYMENT','RECOVERY') NOT NULL,
+  amount DECIMAL(14,2) NOT NULL, principalPart DECIMAL(14,2) NOT NULL, interestPart DECIMAL(14,2) NOT NULL,
+  paymentMethod VARCHAR(20), referenceNumber VARCHAR(60), txnDate DATE NOT NULL, createdBy INT NULL,
+  FOREIGN KEY (loanId) REFERENCES loans(id)
+);
+CREATE TABLE surrenderRequests (
+  id INT AUTO_INCREMENT PRIMARY KEY, policyId INT NOT NULL, requestDate DATE NOT NULL, gsv DECIMAL(14,2) NOT NULL,
+  ssv DECIMAL(14,2) NOT NULL, surrenderValue DECIMAL(14,2) NOT NULL, loanDeducted DECIMAL(14,2) NOT NULL DEFAULT 0,
+  netPayable DECIMAL(14,2) NOT NULL, status ENUM('PENDING','APPROVED','REJECTED') NOT NULL DEFAULT 'PENDING',
+  reason VARCHAR(300), requestedBy INT NOT NULL, decidedBy INT NULL,
+  openPolicyId INT AS (IF(status = 'PENDING', policyId, NULL)) STORED UNIQUE,
+  FOREIGN KEY (policyId) REFERENCES policies(id)
+);
+CREATE TABLE deathClaims (
+  id INT AUTO_INCREMENT PRIMARY KEY, claimNumber VARCHAR(20) NOT NULL UNIQUE, policyId INT NOT NULL, dateOfDeath DATE NOT NULL,
+  causeCategory ENUM('NATURAL','ILLNESS','ACCIDENT','SUICIDE','OTHER') NOT NULL, causeOfDeath VARCHAR(300) NOT NULL,
+  stateAtDeath VARCHAR(20) NOT NULL, isEarlyClaim BOOLEAN NOT NULL, grossAmount DECIMAL(14,2) NOT NULL,
+  loanDeducted DECIMAL(14,2) NOT NULL DEFAULT 0, netPayable DECIMAL(14,2) NOT NULL,
+  status ENUM('REGISTERED','APPROVED','REJECTED') NOT NULL DEFAULT 'REGISTERED', reviewNote VARCHAR(500),
+  registeredBy INT NOT NULL, decidedBy INT NULL,
+  openPolicyId INT AS (IF(status <> 'REJECTED', policyId, NULL)) STORED UNIQUE,
+  FOREIGN KEY (policyId) REFERENCES policies(id)
+);
+CREATE TABLE payouts (
+  id INT AUTO_INCREMENT PRIMARY KEY, policyId INT NOT NULL, payoutType ENUM('MATURITY','SURRENDER','DEATH') NOT NULL,
+  referenceId INT NULL, nomineeId INT NULL, payeeName VARCHAR(120) NOT NULL, sharePercent DECIMAL(5,2) NOT NULL,
+  amount DECIMAL(14,2) NOT NULL, businessDate DATE NOT NULL, createdBy INT NULL, createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (policyId) REFERENCES policies(id)
+);
+CREATE TABLE auditLogs (
+  id INT AUTO_INCREMENT PRIMARY KEY, userId INT NULL, action VARCHAR(60) NOT NULL, entityType VARCHAR(40) NOT NULL,
+  entityId INT NOT NULL, details JSON, createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP, INDEX (entityType, entityId)
+);
