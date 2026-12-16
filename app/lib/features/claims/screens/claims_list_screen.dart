@@ -148,51 +148,54 @@ class _ClaimsListScreenState extends ConsumerState<ClaimsListScreen> {
                                 itemCount: _items.length,
                                 itemBuilder: (context, index) {
                                   final c = _items[index];
-                                  return Padding(
-                                    padding: const EdgeInsets.only(bottom: 12),
-                                    child: NbCard(
-                                      onTap: () => _openDetail(c.id),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              Expanded(
-                                                child: Text(
-                                                  c.claimNumber,
-                                                  style: nbHeroNumberStyle(
-                                                    fontSize: 18,
+                                  return NbAnimateEntry(
+                                    index: index,
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(bottom: 12),
+                                      child: NbCard(
+                                        onTap: () => _openDetail(c.id),
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Expanded(
+                                                  child: Text(
+                                                    c.claimNumber,
+                                                    style: nbHeroNumberStyle(
+                                                      fontSize: 18,
+                                                    ),
                                                   ),
                                                 ),
-                                              ),
-                                              if (c.isEarlyClaim)
-                                                const Padding(
-                                                  padding: EdgeInsets.only(
-                                                    right: 6,
+                                                if (c.isEarlyClaim)
+                                                  const Padding(
+                                                    padding: EdgeInsets.only(
+                                                      right: 6,
+                                                    ),
+                                                    child: NbChip(
+                                                      status: 'EARLY',
+                                                      labelOverride: 'Early',
+                                                    ),
                                                   ),
-                                                  child: NbChip(
-                                                    status: 'EARLY',
-                                                    labelOverride: 'Early',
-                                                  ),
-                                                ),
-                                              NbChip(status: c.status),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 6),
-                                          Text(
-                                            'Policy ${c.policyNumber} · DOD ${NbFormatters.dateLabel(c.dateOfDeath)}',
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .titleMedium,
-                                          ),
-                                          Text(
-                                            '${NbFormatters.humanizeEnum(c.causeCategory)}: ${c.causeOfDeath}',
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .bodySmall,
-                                          ),
-                                        ],
+                                                NbChip(status: c.status),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 6),
+                                            Text(
+                                              'Policy ${c.policyNumber} · DOD ${NbFormatters.dateLabel(c.dateOfDeath)}',
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .titleMedium,
+                                            ),
+                                            Text(
+                                              '${NbFormatters.humanizeEnum(c.causeCategory)}: ${c.causeOfDeath}',
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .bodySmall,
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ),
                                   );

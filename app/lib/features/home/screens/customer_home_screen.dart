@@ -8,6 +8,8 @@ import '../../../core/theme/nb_tokens.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/nb_widgets.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../payments/data/payment_models.dart';
+import '../../payments/data/payment_repository.dart';
 import '../../policies/data/policy_models.dart';
 import '../../policies/data/policy_repository.dart';
 
@@ -21,6 +23,7 @@ class CustomerHomeScreen extends ConsumerStatefulWidget {
 class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
   List<PolicySummary> _policies = const [];
   List<LoanDetail> _loans = const [];
+  List<DueInstallmentItem> _dues = const [];
   bool _loading = true;
   ApiException? _error;
 
@@ -36,6 +39,7 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
       _error = null;
     });
     final repo = ref.read(policyRepositoryProvider);
+    final paymentRepo = ref.read(paymentRepositoryProvider);
     try {
       final polRes = await repo.listPolicies(limit: 50);
       List<LoanDetail> loans = const [];
@@ -44,10 +48,21 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
       } on ApiException catch (e) {
         if (!e.isNotImplemented) rethrow;
       }
+      List<DueInstallmentItem> dues = const [];
+      try {
+        final dueRes = await paymentRepo.listInstallments(
+          status: 'DUE',
+          limit: 20,
+        );
+        dues = dueRes.items;
+      } on ApiException catch (e) {
+        if (!e.isNotImplemented) rethrow;
+      }
       if (!mounted) return;
       setState(() {
         _policies = polRes.items;
         _loans = loans;
+        _dues = dues;
       });
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -90,37 +105,61 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
           (sum, p) => sum + (p.paidUpSumAssured ?? p.sumAssured),
         );
 
+    final dueList = _dues.isNotEmpty
+        ? ([..._dues]..sort((a, b) => a.dueDate.compareTo(b.dueDate)))
+        : const <DueInstallmentItem>[];
+    final firstDueInst = dueList.isNotEmpty ? dueList.first : null;
+    final dueByPolicy = <int, DueInstallmentItem>{};
+    for (final d in dueList) {
+      dueByPolicy.putIfAbsent(d.policyId, () => d);
+    }
+
     final nextDues = _policies
         .where((p) => p.nextDue != null)
         .map((p) => p.nextDue!)
         .toList()
       ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
-    final earliestDue = nextDues.isNotEmpty ? nextDues.first : null;
+    final fallbackDue = nextDues.isNotEmpty ? nextDues.first : null;
 
-    final loanOutstanding = _loans
+    final nextDueAmount = firstDueInst?.amount ?? fallbackDue?.amount;
+    final nextDueDate = firstDueInst?.dueDate ?? fallbackDue?.dueDate;
+    final nextDuePolicyId = firstDueInst?.policyId;
+    final nextDueSubtitle = firstDueInst != null
+        ? '${firstDueInst.policyNumber} · ${NbFormatters.dateLabel(firstDueInst.dueDate)}'
+        : (fallbackDue != null
+            ? NbFormatters.dateLabel(fallbackDue.dueDate)
+            : 'All paid up to date');
+
+    final activeLoans = _loans
         .where((l) =>
             l.status.toUpperCase() != 'CLOSED' &&
             l.status.toUpperCase() != 'REJECTED')
-        .fold<double>(0, (sum, l) => sum + l.totalOutstanding);
+        .toList();
+    final loanOutstanding =
+        activeLoans.fold<double>(0, (sum, l) => sum + l.totalOutstanding);
+    final firstOpenLoan = activeLoans.isNotEmpty ? activeLoans.first : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        NbCard(
-          color: NbColors.peach,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Hello, $name',
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Your active protection and policy actions at a glance.',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-            ],
+        NbAnimateEntry(
+          index: 0,
+          child: NbCard(
+            color: NbColors.peach,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Hello, $name',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Your active protection and policy actions at a glance.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 14),
@@ -132,27 +171,75 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
               icon: LucideIcons.shieldCheck,
               accentColor: NbColors.mint,
               subtitle: '${_policies.length} policy(s)',
+              onTap: () => context.go('/customer/policies'),
             ),
             NbStatCard(
               label: 'Next due',
-              value: earliestDue != null
-                  ? NbFormatters.inr(earliestDue.amount)
+              value: nextDueAmount != null
+                  ? NbFormatters.inr(nextDueAmount)
                   : 'None',
               icon: LucideIcons.calendarClock,
               accentColor: NbColors.sky,
-              subtitle: earliestDue != null
-                  ? NbFormatters.dateLabel(earliestDue.dueDate)
+              subtitle: nextDueDate != null
+                  ? nextDueSubtitle
                   : 'All paid up to date',
+              onTap: () => nextDuePolicyId != null
+                  ? context.push('/policies/$nextDuePolicyId')
+                  : context.go('/customer/payments'),
             ),
             NbStatCard(
               label: 'Loan outstanding',
               value: NbFormatters.inr(loanOutstanding),
               icon: LucideIcons.landmark,
-              accentColor: loanOutstanding > 0 ? NbColors.lilac : NbColors.surface,
+              accentColor:
+                  loanOutstanding > 0 ? NbColors.lilac : NbColors.lemon,
+              onTap: () => firstOpenLoan != null
+                  ? context.push('/policies/${firstOpenLoan.policyId}/loan')
+                  : context.go('/customer/policies'),
             ),
           ],
         ),
         const SizedBox(height: 16),
+        NbAnimateEntry(
+          index: 1,
+          child: Text(
+            'Quick actions',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ),
+        const SizedBox(height: 10),
+        NbAnimateEntry(
+          index: 2,
+          child: NbResponsiveGrid(
+            children: [
+              NbButton(
+                label: 'My policies',
+                icon: LucideIcons.shield,
+                variant: NbButtonVariant.primary,
+                onPressed: () => context.go('/customer/policies'),
+              ),
+              NbButton(
+                label: 'Payments & receipts',
+                icon: LucideIcons.receiptText,
+                variant: NbButtonVariant.mint,
+                onPressed: () => context.go('/customer/payments'),
+              ),
+              NbButton(
+                label: 'Quick quote',
+                icon: LucideIcons.calculator,
+                variant: NbButtonVariant.accent,
+                onPressed: () => context.go('/customer/quote'),
+              ),
+              NbButton(
+                label: 'Change password',
+                icon: LucideIcons.keyRound,
+                variant: NbButtonVariant.secondary,
+                onPressed: () => context.push('/change-password'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
         Text(
           'My policies',
           style: Theme.of(context).textTheme.titleLarge,
@@ -166,87 +253,97 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
             onAction: () => context.go('/customer/quote'),
           )
         else
-          ..._policies.map(
-            (p) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: NbCard(
-                onTap: () => context.push('/policies/${p.id}'),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            p.policyNumber,
-                            style: nbHeroNumberStyle(fontSize: 19),
-                          ),
-                        ),
-                        NbChip(status: p.status),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      p.plan.name,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    Text(
-                      'Sum assured: ${NbFormatters.inrCompact(p.sumAssured)} · Instalment: ${NbFormatters.inr(p.installmentAmount)}',
-                      style: nbTabularStyle(fontSize: 13.5),
-                    ),
-                    if (p.nextDue != null)
-                      Text(
-                        'Next due: ${NbFormatters.dateLabel(p.nextDue!.dueDate)} (${NbFormatters.inr(p.nextDue!.amount)})',
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: NbColors.cobalt,
-                              fontWeight: FontWeight.w700,
+          ...List.generate(_policies.length, (index) {
+            final p = _policies[index];
+            final policyDue = dueByPolicy[p.id];
+            final policyDueDate = policyDue?.dueDate ?? p.nextDue?.dueDate;
+            final policyDueAmt = policyDue?.amount ?? p.nextDue?.amount;
+            return NbAnimateEntry(
+              index: index,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: NbCard(
+                  onTap: () => context.push('/policies/${p.id}'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              p.policyNumber,
+                              style: nbHeroNumberStyle(fontSize: 19),
                             ),
+                          ),
+                          NbChip(status: p.status),
+                        ],
                       ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        NbButton(
-                          label: 'Schedule',
-                          compact: true,
-                          fullWidth: false,
-                          variant: NbButtonVariant.secondary,
-                          onPressed: () =>
-                              context.push('/policies/${p.id}/schedule'),
+                      const SizedBox(height: 6),
+                      Text(
+                        p.plan.name,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      Text(
+                        'Sum assured: ${NbFormatters.inrCompact(p.sumAssured)} · Instalment: ${NbFormatters.inr(p.installmentAmount)}',
+                        style: nbTabularStyle(fontSize: 13.5),
+                      ),
+                      if (policyDueDate != null && policyDueAmt != null)
+                        Text(
+                          'Next due: ${NbFormatters.dateLabel(policyDueDate)} (${NbFormatters.inr(policyDueAmt)})',
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(
+                                color: NbColors.cobalt,
+                                fontWeight: FontWeight.w700,
+                              ),
                         ),
-                        NbButton(
-                          label: 'Loan',
-                          compact: true,
-                          fullWidth: false,
-                          variant: NbButtonVariant.secondary,
-                          onPressed: () =>
-                              context.push('/policies/${p.id}/loan'),
-                        ),
-                        NbButton(
-                          label: 'Surrender',
-                          compact: true,
-                          fullWidth: false,
-                          variant: NbButtonVariant.secondary,
-                          onPressed: () =>
-                              context.push('/policies/${p.id}/surrender'),
-                        ),
-                        if (p.status.toUpperCase() == 'LAPSED')
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
                           NbButton(
-                            label: 'Revive',
+                            label: 'Schedule',
                             compact: true,
                             fullWidth: false,
-                            variant: NbButtonVariant.accent,
+                            variant: NbButtonVariant.secondary,
                             onPressed: () =>
-                                context.push('/policies/${p.id}/revival'),
+                                context.push('/policies/${p.id}/schedule'),
                           ),
-                      ],
-                    ),
-                  ],
+                          NbButton(
+                            label: 'Loan',
+                            compact: true,
+                            fullWidth: false,
+                            variant: NbButtonVariant.secondary,
+                            onPressed: () =>
+                                context.push('/policies/${p.id}/loan'),
+                          ),
+                          NbButton(
+                            label: 'Surrender',
+                            compact: true,
+                            fullWidth: false,
+                            variant: NbButtonVariant.secondary,
+                            onPressed: () =>
+                                context.push('/policies/${p.id}/surrender'),
+                          ),
+                          if (p.status.toUpperCase() == 'LAPSED')
+                            NbButton(
+                              label: 'Revive',
+                              compact: true,
+                              fullWidth: false,
+                              variant: NbButtonVariant.accent,
+                              onPressed: () =>
+                                  context.push('/policies/${p.id}/revival'),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ),
+            );
+          }),
       ],
     );
   }

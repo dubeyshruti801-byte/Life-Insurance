@@ -8,6 +8,7 @@ export 'nb_drawer.dart';
 export 'nb_empty.dart';
 export 'nb_layout.dart';
 export 'nb_money_field.dart';
+export 'nb_motion.dart';
 export 'nb_report_list.dart';
 export 'nb_select.dart';
 export 'nb_sheet.dart';

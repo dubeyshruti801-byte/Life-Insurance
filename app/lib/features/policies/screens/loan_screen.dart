@@ -191,74 +191,82 @@ class _LoanScreenState extends ConsumerState<LoanScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             if (_eligibility != null) ...[
-                              NbCard(
-                                color: _eligibility!.eligible
-                                    ? NbColors.mint
-                                    : NbColors.paper,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            'Max loan (80% of surrender)',
-                                            style: Theme.of(context)
-                                                .textTheme
-                                                .titleMedium,
+                              NbAnimateEntry(
+                                index: 0,
+                                child: NbCard(
+                                  color: _eligibility!.eligible
+                                      ? NbColors.mint
+                                      : NbColors.paper,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              'Max loan (80% of surrender)',
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .titleMedium,
+                                            ),
                                           ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        NbChip(
-                                          status: _eligibility!.eligible
-                                              ? 'APPROVED'
-                                              : 'PENDING',
-                                          labelOverride: _eligibility!.eligible
-                                              ? 'Eligible'
-                                              : 'Not eligible',
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      NbFormatters.inr(_eligibility!.maxLoan),
-                                      style: nbHeroNumberStyle(fontSize: 28),
-                                    ),
-                                    Text(
-                                      'Surrender value: ${NbFormatters.inr(_eligibility!.surrenderValue)}',
-                                    ),
-                                    if (_eligibility!.reason != null &&
-                                        _eligibility!.reason!.isNotEmpty)
-                                      Padding(
-                                        padding: const EdgeInsets.only(top: 6),
-                                        child: Text(_eligibility!.reason!),
+                                          const SizedBox(width: 8),
+                                          NbChip(
+                                            status: _eligibility!.eligible
+                                                ? 'APPROVED'
+                                                : 'PENDING',
+                                            labelOverride: _eligibility!.eligible
+                                                ? 'Eligible'
+                                                : 'Not eligible',
+                                          ),
+                                        ],
                                       ),
-                                  ],
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        NbFormatters.inr(_eligibility!.maxLoan),
+                                        style: nbHeroNumberStyle(fontSize: 28),
+                                      ),
+                                      Text(
+                                        'Surrender value: ${NbFormatters.inr(_eligibility!.surrenderValue)}',
+                                      ),
+                                      if (_eligibility!.reason != null &&
+                                          _eligibility!.reason!.isNotEmpty)
+                                        Padding(
+                                          padding:
+                                              const EdgeInsets.only(top: 6),
+                                          child: Text(_eligibility!.reason!),
+                                        ),
+                                    ],
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 12),
-                              NbBreakdown(
-                                title: 'Show your working',
-                                subtitle: 'BR-13 policy loan rules',
-                                steps: [
-                                  NbBreakdownStep(
-                                    ruleCode: 'BR-13',
-                                    label: 'Surrender value',
-                                    value: NbFormatters.inr(
-                                      _eligibility!.surrenderValue,
+                              NbAnimateEntry(
+                                index: 1,
+                                child: NbBreakdown(
+                                  title: 'Show your working',
+                                  subtitle: 'BR-13 policy loan rules',
+                                  steps: [
+                                    NbBreakdownStep(
+                                      ruleCode: 'BR-13',
+                                      label: 'Surrender value',
+                                      value: NbFormatters.inr(
+                                        _eligibility!.surrenderValue,
+                                      ),
                                     ),
-                                  ),
-                                  NbBreakdownStep(
-                                    ruleCode: 'BR-13',
-                                    label: 'Maximum loan limit (80%)',
-                                    value:
-                                        NbFormatters.inr(_eligibility!.maxLoan),
-                                    detail:
-                                        '10% p.a. simple interest accrued daily; repayments clear interest first.',
-                                  ),
-                                ],
+                                    NbBreakdownStep(
+                                      ruleCode: 'BR-13',
+                                      label: 'Maximum loan limit (80%)',
+                                      value: NbFormatters.inr(
+                                          _eligibility!.maxLoan),
+                                      detail:
+                                          '10% p.a. simple interest accrued daily; repayments clear interest first.',
+                                    ),
+                                  ],
+                                ),
                               ),
                             ],
                             if (isCustomer &&
@@ -297,8 +305,10 @@ class _LoanScreenState extends ConsumerState<LoanScreen> {
                             ],
                             if (_activeLoan != null) ...[
                               const SizedBox(height: 14),
-                              NbCard(
-                                color: NbColors.marigold,
+                              NbAnimateEntry(
+                                index: 2,
+                                child: NbCard(
+                                  color: NbColors.marigold,
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -329,6 +339,7 @@ class _LoanScreenState extends ConsumerState<LoanScreen> {
                                   ],
                                 ),
                               ),
+                            ),
                               if (isCustomer &&
                                   (_activeLoan!.status.toUpperCase() ==
                                           'ACTIVE' ||

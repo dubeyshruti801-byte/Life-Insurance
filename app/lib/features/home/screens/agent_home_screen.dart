@@ -75,35 +75,38 @@ class _AgentHomeScreenState extends ConsumerState<AgentHomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              NbCard(
-                color: NbColors.apricot,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Agent workspace',
-                            style: Theme.of(context).textTheme.headlineMedium,
+              NbAnimateEntry(
+                index: 0,
+                child: NbCard(
+                  color: NbColors.apricot,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Agent workspace',
+                              style: Theme.of(context).textTheme.headlineMedium,
+                            ),
                           ),
-                        ),
-                        NbButton(
-                          label: _month,
-                          icon: LucideIcons.calendar,
-                          compact: true,
-                          fullWidth: false,
-                          variant: NbButtonVariant.secondary,
-                          onPressed: _pickMonth,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Signed in as ${user?.fullName ?? 'Agent'} · Scoped to your own customers',
-                    ),
-                  ],
+                          NbButton(
+                            label: _month,
+                            icon: LucideIcons.calendar,
+                            compact: true,
+                            fullWidth: false,
+                            variant: NbButtonVariant.secondary,
+                            onPressed: _pickMonth,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Signed in as ${user?.fullName ?? 'Agent'} · Scoped to your own customers',
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 14),
@@ -130,6 +133,7 @@ class _AgentHomeScreenState extends ConsumerState<AgentHomeScreen> {
                       value: NbFormatters.inr(_summary!.premiumCollected),
                       icon: LucideIcons.indianRupee,
                       accentColor: NbColors.sky,
+                      onTap: () => context.push('/reports'),
                     ),
                     NbStatCard(
                       label: 'Instalments overdue',
@@ -157,43 +161,62 @@ class _AgentHomeScreenState extends ConsumerState<AgentHomeScreen> {
                       value: NbFormatters.inr(_summary!.loanOutstanding),
                       icon: LucideIcons.landmark,
                       accentColor: NbColors.lilac,
+                      onTap: () => context.push('/policies'),
                     ),
                   ],
                 ),
               ],
               const SizedBox(height: 18),
-              Text(
-                'Quick actions',
-                style: Theme.of(context).textTheme.titleLarge,
+              NbAnimateEntry(
+                index: 1,
+                child: Text(
+                  'Quick actions',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
               ),
               const SizedBox(height: 10),
-              NbResponsiveGrid(
-                children: [
-                  NbButton(
-                    label: 'New proposal (FR-05)',
-                    icon: LucideIcons.filePlus,
-                    variant: NbButtonVariant.primary,
-                    onPressed: () => context.push('/proposals/new'),
-                  ),
-                  NbButton(
-                    label: 'Record payment (FR-12)',
-                    icon: LucideIcons.indianRupee,
-                    variant: NbButtonVariant.mint,
-                    onPressed: () => context.push('/receipts/new'),
-                  ),
-                  NbButton(
-                    label: 'Register claim (FR-20)',
-                    icon: LucideIcons.fileWarning,
-                    variant: NbButtonVariant.danger,
-                    onPressed: () => context.push('/claims/new'),
-                  ),
-                  NbButton(
-                    label: 'Agent reports (FR-26)',
-                    icon: LucideIcons.barChart3,
-                    variant: NbButtonVariant.secondary,
-                    onPressed: () => context.push('/reports'),
-                  ),
-                ],
+              NbAnimateEntry(
+                index: 2,
+                child: NbResponsiveGrid(
+                  children: [
+                    NbButton(
+                      label: 'New proposal (FR-05)',
+                      icon: LucideIcons.filePlus,
+                      variant: NbButtonVariant.primary,
+                      onPressed: () => context.push('/proposals/new'),
+                    ),
+                    NbButton(
+                      label: 'Due follow-ups (FR-11)',
+                      icon: LucideIcons.clockAlert,
+                      variant: NbButtonVariant.accent,
+                      onPressed: () => context.go('/agent/dues'),
+                    ),
+                    NbButton(
+                      label: 'Record payment (FR-12)',
+                      icon: LucideIcons.indianRupee,
+                      variant: NbButtonVariant.mint,
+                      onPressed: () => context.push('/receipts/new'),
+                    ),
+                    NbButton(
+                      label: 'Quick quote (FR-01)',
+                      icon: LucideIcons.calculator,
+                      variant: NbButtonVariant.secondary,
+                      onPressed: () => context.go('/agent/quote'),
+                    ),
+                    NbButton(
+                      label: 'Register claim (FR-20)',
+                      icon: LucideIcons.fileWarning,
+                      variant: NbButtonVariant.danger,
+                      onPressed: () => context.push('/claims/new'),
+                    ),
+                    NbButton(
+                      label: 'Agent reports (FR-26)',
+                      icon: LucideIcons.barChart3,
+                      variant: NbButtonVariant.secondary,
+                      onPressed: () => context.push('/reports'),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

@@ -166,6 +166,7 @@ class _CustomersProposalsScreenState
               ),
               const SizedBox(height: 12),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Expanded(
                     child: NbTextField(
@@ -175,7 +176,7 @@ class _CustomersProposalsScreenState
                       hint: 'Name, mobile, or number',
                       controller: _searchCtrl,
                       textInputAction: TextInputAction.search,
-                      onChanged: (_) {},
+                      onSubmitted: (_) => _load(reset: true),
                       suffixIcon: IconButton(
                         icon: const Icon(LucideIcons.search, size: 18),
                         onPressed: () => _load(reset: true),
@@ -183,18 +184,15 @@ class _CustomersProposalsScreenState
                     ),
                   ),
                   const SizedBox(width: 10),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 24),
-                    child: NbButton(
-                      label: 'New',
-                      icon: LucideIcons.plus,
-                      fullWidth: false,
-                      compact: true,
-                      onPressed: () async {
-                        final created = await context.push<bool>('/proposals/new');
-                        if (created == true) _load(reset: true);
-                      },
-                    ),
+                  NbButton(
+                    label: 'New',
+                    icon: LucideIcons.plus,
+                    fullWidth: false,
+                    compact: true,
+                    onPressed: () async {
+                      final created = await context.push<bool>('/proposals/new');
+                      if (created == true) _load(reset: true);
+                    },
                   ),
                 ],
               ),
@@ -299,58 +297,67 @@ class _CustomersProposalsScreenState
             );
           }
           final c = _customers[index];
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: NbCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          c.fullName,
-                          style: Theme.of(context).textTheme.titleLarge,
+          return NbAnimateEntry(
+            index: index,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: NbCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            c.fullName,
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
                         ),
-                      ),
-                      if (c.tobaccoUse)
-                        const NbChip(
-                          status: 'PENDING',
-                          labelOverride: 'Tobacco',
+                        if (c.tobaccoUse)
+                          const NbChip(
+                            status: 'PENDING',
+                            labelOverride: 'Tobacco',
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text('Mobile: ${c.mobile} · PAN: ${NbFormatters.maskPan(c.pan)}'),
+                    Text(
+                      'DOB: ${NbFormatters.dateLabel(c.dateOfBirth)} · ${c.occupation}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: NbButton(
+                            label: 'Call',
+                            icon: LucideIcons.phone,
+                            compact: true,
+                            variant: NbButtonVariant.mint,
+                            onPressed: () => LauncherHelper.callPhone(
+                              c.mobile,
+                              context: context,
+                            ),
+                          ),
                         ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text('Mobile: ${c.mobile} · PAN: ${NbFormatters.maskPan(c.pan)}'),
-                  Text(
-                    'DOB: ${NbFormatters.dateLabel(c.dateOfBirth)} · ${c.occupation}',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: NbButton(
-                          label: 'Call',
-                          icon: LucideIcons.phone,
-                          compact: true,
-                          variant: NbButtonVariant.mint,
-                          onPressed: () => LauncherHelper.callPhone(c.mobile),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: NbButton(
+                            label: 'SMS',
+                            icon: LucideIcons.messageSquare,
+                            compact: true,
+                            variant: NbButtonVariant.secondary,
+                            onPressed: () => LauncherHelper.sendSms(
+                              c.mobile,
+                              context: context,
+                            ),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: NbButton(
-                          label: 'SMS',
-                          icon: LucideIcons.messageSquare,
-                          compact: true,
-                          variant: NbButtonVariant.secondary,
-                          onPressed: () => LauncherHelper.sendSms(c.mobile),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           );
@@ -384,40 +391,43 @@ class _CustomersProposalsScreenState
           );
         }
         final p = _proposals[index];
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: NbCard(
-            onTap: () => context.push('/proposals/${p.id}'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        p.proposalNumber,
-                        style: nbHeroNumberStyle(fontSize: 18),
+        return NbAnimateEntry(
+          index: index,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: NbCard(
+              onTap: () => context.push('/proposals/${p.id}'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          p.proposalNumber,
+                          style: nbHeroNumberStyle(fontSize: 18),
+                        ),
                       ),
-                    ),
-                    NbChip(status: p.status),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '${p.proposerName} · ${p.planName}',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Cover: ${NbFormatters.inrCompact(p.sumAssured)} · ${p.termYears} yrs · ${NbFormatters.humanizeEnum(p.paymentMode)}',
-                  style: nbTabularStyle(fontSize: 13.5),
-                ),
-                if (p.installmentAmount > 0)
-                  Text(
-                    'Instalment: ${NbFormatters.inr(p.installmentAmount)}',
-                    style: Theme.of(context).textTheme.bodySmall,
+                      NbChip(status: p.status),
+                    ],
                   ),
-              ],
+                  const SizedBox(height: 6),
+                  Text(
+                    '${p.proposerName} · ${p.planName}',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Cover: ${NbFormatters.inrCompact(p.sumAssured)} · ${p.termYears} yrs · ${NbFormatters.humanizeEnum(p.paymentMode)}',
+                    style: nbTabularStyle(fontSize: 13.5),
+                  ),
+                  if (p.installmentAmount > 0)
+                    Text(
+                      'Instalment: ${NbFormatters.inr(p.installmentAmount)}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                ],
+              ),
             ),
           ),
         );

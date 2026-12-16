@@ -141,17 +141,15 @@ class _DueListScreenState extends ConsumerState<DueListScreen> {
       );
       return;
     }
-    final ok = sms
-        ? await LauncherHelper.sendSms(
-            mobile,
-            body:
-                'Reminder: Premium ${NbFormatters.inr(item.amount)} for policy ${item.policyNumber} was due on ${NbFormatters.dateLabel(item.dueDate)}.',
-          )
-        : await LauncherHelper.callPhone(mobile);
-    if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open dialer / SMS app')),
+    if (sms) {
+      await LauncherHelper.sendSms(
+        mobile,
+        body:
+            'Reminder: Premium ${NbFormatters.inr(item.amount)} for policy ${item.policyNumber} was due on ${NbFormatters.dateLabel(item.dueDate)}.',
+        context: context,
       );
+    } else {
+      await LauncherHelper.callPhone(mobile, context: context);
     }
   }
 
@@ -394,44 +392,47 @@ class _DueListScreenState extends ConsumerState<DueListScreen> {
         itemCount: _receipts.length,
         itemBuilder: (context, index) {
           final r = _receipts[index];
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: NbCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          r.receiptNumber,
-                          style: nbHeroNumberStyle(fontSize: 18),
+          return NbAnimateEntry(
+            index: index,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: NbCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            r.receiptNumber,
+                            style: nbHeroNumberStyle(fontSize: 18),
+                          ),
                         ),
-                      ),
-                      NbChip(status: r.receiptType),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    NbFormatters.inr(r.amount),
-                    style: nbHeroNumberStyle(fontSize: 22),
-                  ),
-                  Text(
-                    '${r.policyNumber ?? 'Policy #${r.policyId}'} · ${NbFormatters.dateLabel(r.receiptDate)}',
-                  ),
-                  const SizedBox(height: 10),
-                  NbButton(
-                    label: 'Share receipt',
-                    icon: LucideIcons.share2,
-                    compact: true,
-                    variant: NbButtonVariant.secondary,
-                    onPressed: () => LauncherHelper.shareTextReceipt(
-                      context,
-                      title: r.receiptNumber,
-                      text: r.toShareText(),
+                        NbChip(status: r.receiptType),
+                      ],
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 6),
+                    Text(
+                      NbFormatters.inr(r.amount),
+                      style: nbHeroNumberStyle(fontSize: 22),
+                    ),
+                    Text(
+                      '${r.policyNumber ?? 'Policy #${r.policyId}'} · ${NbFormatters.dateLabel(r.receiptDate)}',
+                    ),
+                    const SizedBox(height: 10),
+                    NbButton(
+                      label: 'Share receipt',
+                      icon: LucideIcons.share2,
+                      compact: true,
+                      variant: NbButtonVariant.secondary,
+                      onPressed: () => LauncherHelper.shareTextReceipt(
+                        context,
+                        title: r.receiptNumber,
+                        text: r.toShareText(),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           );
@@ -463,102 +464,106 @@ class _DueListScreenState extends ConsumerState<DueListScreen> {
           );
         }
         final item = _items[index];
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: NbCard(
-            onTap: () => context.push('/policies/${item.policyId}'),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        item.policyNumber,
-                        style: nbHeroNumberStyle(fontSize: 18),
-                      ),
-                    ),
-                    NbChip(
-                      status: item.lapseRisk == 'NONE'
-                          ? item.status
-                          : item.lapseRisk,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '${item.proposerName} · ${item.planName}',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Due: ${NbFormatters.dateLabel(item.dueDate)}',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      NbFormatters.inr(item.amount),
-                      style: nbHeroNumberStyle(fontSize: 19),
-                    ),
-                  ],
-                ),
-                if (item.daysOverdue > 0) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    '${item.daysOverdue} days overdue (${NbFormatters.humanizeEnum(item.paymentMode)})',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: NbColors.coral,
-                          fontWeight: FontWeight.w800,
-                        ),
-                  ),
-                ],
-                if (isAgent) ...[
-                  const SizedBox(height: 10),
+        return NbAnimateEntry(
+          index: index,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: NbCard(
+              onTap: () => context.push('/policies/${item.policyId}'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Row(
                     children: [
                       Expanded(
-                        child: NbButton(
-                          label: 'Call',
-                          icon: LucideIcons.phone,
-                          compact: true,
-                          variant: NbButtonVariant.secondary,
-                          onPressed: () => _contactCustomer(item, sms: false),
+                        child: Text(
+                          item.policyNumber,
+                          style: nbHeroNumberStyle(fontSize: 18),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: NbButton(
-                          label: 'SMS',
-                          icon: LucideIcons.messageSquare,
-                          compact: true,
-                          variant: NbButtonVariant.secondary,
-                          onPressed: () => _contactCustomer(item, sms: true),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: NbButton(
-                          label: 'Pay',
-                          icon: LucideIcons.indianRupee,
-                          compact: true,
-                          variant: NbButtonVariant.mint,
-                          onPressed: () async {
-                            final paid = await context.push<bool>(
-                              '/receipts/new?policyId=${item.policyId}',
-                            );
-                            if (paid == true) _load(reset: true);
-                          },
-                        ),
+                      NbChip(
+                        status: item.lapseRisk == 'NONE'
+                            ? item.status
+                            : item.lapseRisk,
                       ),
                     ],
                   ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${item.proposerName} · ${item.planName}',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Due: ${NbFormatters.dateLabel(item.dueDate)}',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        NbFormatters.inr(item.amount),
+                        style: nbHeroNumberStyle(fontSize: 19),
+                      ),
+                    ],
+                  ),
+                  if (item.daysOverdue > 0) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      '${item.daysOverdue} days overdue (${NbFormatters.humanizeEnum(item.paymentMode)})',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: NbColors.coral,
+                            fontWeight: FontWeight.w800,
+                          ),
+                    ),
+                  ],
+                  if (isAgent) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: NbButton(
+                            label: 'Call',
+                            icon: LucideIcons.phone,
+                            compact: true,
+                            variant: NbButtonVariant.secondary,
+                            onPressed: () =>
+                                _contactCustomer(item, sms: false),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: NbButton(
+                            label: 'SMS',
+                            icon: LucideIcons.messageSquare,
+                            compact: true,
+                            variant: NbButtonVariant.secondary,
+                            onPressed: () => _contactCustomer(item, sms: true),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: NbButton(
+                            label: 'Pay',
+                            icon: LucideIcons.indianRupee,
+                            compact: true,
+                            variant: NbButtonVariant.mint,
+                            onPressed: () async {
+                              final paid = await context.push<bool>(
+                                '/receipts/new?policyId=${item.policyId}',
+                              );
+                              if (paid == true) _load(reset: true);
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         );

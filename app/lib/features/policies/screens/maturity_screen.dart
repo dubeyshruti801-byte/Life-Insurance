@@ -140,116 +140,128 @@ class _MaturityScreenState extends ConsumerState<MaturityScreen> {
                     ),
                     if (_result!.years.isNotEmpty) ...[
                       const SizedBox(height: 14),
-                      NbCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Yearly bonus chart',
-                              style: Theme.of(context).textTheme.titleLarge,
-                            ),
-                            const SizedBox(height: 12),
-                            SizedBox(
-                              height: 190,
-                              child: BarChart(
-                                BarChartData(
-                                  borderData: FlBorderData(show: false),
-                                  gridData: const FlGridData(show: true),
-                                  titlesData: FlTitlesData(
-                                    topTitles: const AxisTitles(
-                                      sideTitles: SideTitles(showTitles: false),
-                                    ),
-                                    rightTitles: const AxisTitles(
-                                      sideTitles: SideTitles(showTitles: false),
-                                    ),
-                                    leftTitles: const AxisTitles(
-                                      sideTitles: SideTitles(showTitles: false),
-                                    ),
-                                    bottomTitles: AxisTitles(
-                                      sideTitles: SideTitles(
-                                        showTitles: true,
-                                        getTitlesWidget: (val, _) => Text(
-                                          'Y${val.toInt()}',
-                                          style: const TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w700,
+                      NbAnimateEntry(
+                        index: 1,
+                        child: NbCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Yearly bonus chart',
+                                style: Theme.of(context).textTheme.titleLarge,
+                              ),
+                              const SizedBox(height: 12),
+                              SizedBox(
+                                height: 190,
+                                child: BarChart(
+                                  BarChartData(
+                                    borderData: FlBorderData(show: false),
+                                    gridData: const FlGridData(show: true),
+                                    titlesData: FlTitlesData(
+                                      topTitles: const AxisTitles(
+                                        sideTitles:
+                                            SideTitles(showTitles: false),
+                                      ),
+                                      rightTitles: const AxisTitles(
+                                        sideTitles:
+                                            SideTitles(showTitles: false),
+                                      ),
+                                      leftTitles: const AxisTitles(
+                                        sideTitles:
+                                            SideTitles(showTitles: false),
+                                      ),
+                                      bottomTitles: AxisTitles(
+                                        sideTitles: SideTitles(
+                                          showTitles: true,
+                                          getTitlesWidget: (val, _) => Text(
+                                            'Y${val.toInt()}',
+                                            style: const TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w700,
+                                            ),
                                           ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                  barGroups: _result!.years
-                                      .map(
-                                        (y) => BarChartGroupData(
-                                          x: y.year,
-                                          barRods: [
-                                            BarChartRodData(
-                                              toY: y.bonus,
-                                              width: 12,
-                                              color: y.paidOnTime
-                                                  ? NbColors.cobalt
-                                                  : NbColors.coral,
-                                              borderSide: const BorderSide(
-                                                color: NbColors.ink,
-                                                width: 1.5,
+                                    barGroups: _result!.years
+                                        .map(
+                                          (y) => BarChartGroupData(
+                                            x: y.year,
+                                            barRods: [
+                                              BarChartRodData(
+                                                toY: y.bonus,
+                                                width: 12,
+                                                color: y.paidOnTime
+                                                    ? NbColors.cobalt
+                                                    : NbColors.coral,
+                                                borderSide: const BorderSide(
+                                                  color: NbColors.ink,
+                                                  width: 1.5,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(4),
                                               ),
-                                              borderRadius:
-                                                  BorderRadius.circular(4),
-                                            ),
-                                          ],
-                                        ),
-                                      )
-                                      .toList(),
+                                            ],
+                                          ),
+                                        )
+                                        .toList(),
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ..._result!.years.map(
-                        (y) => Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: NbCard(
-                            padding: const EdgeInsets.all(12),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Expanded(
-                                  child: Wrap(
-                                    spacing: 8,
-                                    runSpacing: 4,
-                                    crossAxisAlignment:
-                                        WrapCrossAlignment.center,
-                                    children: [
-                                      Text(
-                                        'Year ${y.year}',
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                      NbChip(
-                                        status:
-                                            y.paidOnTime ? 'ON_TIME' : 'LATE',
-                                        labelOverride: y.paidOnTime
-                                            ? 'On time'
-                                            : 'Missed grace',
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  NbFormatters.inr(y.bonus),
-                                  style: nbTabularStyle(
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ],
-                            ),
+                            ],
                           ),
                         ),
                       ),
+                      const SizedBox(height: 12),
+                      ...List.generate(_result!.years.length, (idx) {
+                        final y = _result!.years[idx];
+                        return NbAnimateEntry(
+                          index: idx,
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: NbCard(
+                              padding: const EdgeInsets.all(12),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Wrap(
+                                      spacing: 8,
+                                      runSpacing: 4,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      children: [
+                                        Text(
+                                          'Year ${y.year}',
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        NbChip(
+                                          status: y.paidOnTime
+                                              ? 'ON_TIME'
+                                              : 'LATE',
+                                          labelOverride: y.paidOnTime
+                                              ? 'On time'
+                                              : 'Missed grace',
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    NbFormatters.inr(y.bonus),
+                                    style: nbTabularStyle(
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
                     ],
                   ],
                 ],

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/theme/nb_theme.dart';
 import '../../core/theme/nb_tokens.dart';
+import '../../core/utils/formatters.dart';
 import 'nb_card.dart';
 
-/// KPI stat card with Bricolage Grotesque tabular hero figure.
+/// KPI stat card with Bricolage Grotesque tabular hero figure and count-up motion.
 class NbStatCard extends StatelessWidget {
   final String label;
   final String value;
@@ -22,6 +24,45 @@ class NbStatCard extends StatelessWidget {
     this.subtitle,
     this.onTap,
   });
+
+  Widget _buildHeroValue(bool reduceMotion) {
+    final style = nbHeroNumberStyle(fontSize: 22);
+    if (reduceMotion) {
+      return Text(value, style: style);
+    }
+
+    final inrMatch = RegExp(r'^₹([\d,]+)(\.\d{1,2})?$').firstMatch(value.trim());
+    if (inrMatch != null) {
+      final raw = value.trim().substring(1).replaceAll(',', '');
+      final target = double.tryParse(raw);
+      if (target != null && target > 0) {
+        final hasDecimals = inrMatch.group(2) != null;
+        return TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: 0, end: target),
+          duration: const Duration(milliseconds: 340),
+          curve: Curves.easeOutCubic,
+          builder: (_, v, _) => Text(
+            hasDecimals ? NbFormatters.inr(v) : NbFormatters.inrCompact(v.round()),
+            style: style,
+          ),
+        );
+      }
+    }
+
+    if (RegExp(r'^\d+$').hasMatch(value.trim())) {
+      final target = int.tryParse(value.trim());
+      if (target != null && target > 0) {
+        return TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: 0, end: target.toDouble()),
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+          builder: (_, v, _) => Text('${v.round()}', style: style),
+        );
+      }
+    }
+
+    return Text(value, style: style);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -57,13 +98,21 @@ class NbStatCard extends StatelessWidget {
                       ),
                 ),
               ),
+              if (onTap != null) ...[
+                const SizedBox(width: 4),
+                const Icon(
+                  LucideIcons.arrowUpRight,
+                  size: 16,
+                  color: NbColors.ink,
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 12),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(value, style: nbHeroNumberStyle(fontSize: 22)),
+            child: _buildHeroValue(reduceMotion),
           ),
           if (subtitle != null && subtitle!.isNotEmpty) ...[
             const SizedBox(height: 4),
@@ -84,7 +133,7 @@ class NbStatCard extends StatelessWidget {
     if (reduceMotion) return card;
     return card
         .animate()
-        .fadeIn(duration: 200.ms)
-        .slideY(begin: 0.04, end: 0, duration: 200.ms);
+        .fadeIn(duration: 240.ms, curve: Curves.easeOutCubic)
+        .slideY(begin: 0.04, end: 0, duration: 240.ms, curve: Curves.easeOutCubic);
   }
 }
