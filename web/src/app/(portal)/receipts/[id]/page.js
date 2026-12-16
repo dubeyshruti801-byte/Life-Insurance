@@ -70,7 +70,7 @@ export default function ReceiptDetailPage() {
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold">{receipt.receiptNumber}</h1>
           <p className="text-sm text-black/70">Issued on {formatDate(receipt.receiptDate)}</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <StatusChip
             status={receipt.receiptType === 'REVERSAL' ? 'LAPSED' : 'IN_FORCE'}
             label={receipt.receiptType}
@@ -145,12 +145,12 @@ export default function ReceiptDetailPage() {
         <Card title="Allocated Instalments">
           <div className="divide-y-2 divide-black/10 text-sm">
             {receipt.allocations.map((a) => (
-              <div key={a.id} className="flex items-center justify-between py-2.5">
-                <div>
+              <div key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                <div className="min-w-0">
                   <span className="font-bold">Instalment #{a.installmentNumber}</span>
                   <span className="ml-2 text-black/65">Due {formatDate(a.dueDate)}</span>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-3 shrink-0">
                   <StatusChip status={a.status} />
                   <span className="font-bold tabular-money">{formatINR(a.amount)}</span>
                 </div>

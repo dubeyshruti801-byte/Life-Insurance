@@ -83,13 +83,13 @@ export default function ClaimDetailPage() {
             · Date of death {formatDate(claim.dateOfDeath)}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {claim.isEarlyClaim && <StatusChip status="PENDING" label="Early Claim (<24m)" />}
           <StatusChip status={claim.status} />
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard label="State at Death" value={claim.stateAtDeath.replaceAll('_', ' ')} />
         <StatCard label="Gross Benefit" value={claim.grossAmount} isMoney tone="lilac" />
         <StatCard label="Loan Deducted" value={claim.loanDeducted} isMoney tone="marigold" />
@@ -112,9 +112,9 @@ export default function ClaimDetailPage() {
         <Card title="Nominees & Payout Split">
           <div className="space-y-3">
             {(claim.nominees || []).map((n) => (
-              <div key={n.id} className="rounded-[16px] nb-border bg-white p-3.5 flex items-center justify-between gap-3">
-                <div>
-                  <div className="font-bold">
+              <div key={n.id} className="rounded-[16px] nb-border bg-white p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-bold break-words">
                     {n.fullName} ({n.relation}) — {n.sharePercent}%
                   </div>
                   <div className="text-xs text-black/65">
@@ -122,7 +122,7 @@ export default function ClaimDetailPage() {
                     {n.appointeeName ? ` · Appointee: ${n.appointeeName}` : ''}
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <StatusChip status={n.isDeceased ? 'LAPSED' : 'IN_FORCE'} label={n.isDeceased ? 'Deceased' : 'Alive'} />
                   {isCO && isRegistered && (
                     <Button

@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 
 export function Accordion({ items = [] }) {
   const [openIdx, setOpenIdx] = useState(0);
@@ -14,12 +15,24 @@ export function Accordion({ items = [] }) {
             <button
               type="button"
               onClick={() => setOpenIdx(open ? -1 : idx)}
-              className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left font-display text-base font-bold cursor-pointer"
+              className="flex w-full items-center justify-between gap-3 px-4 sm:px-5 py-4 text-left font-display text-base font-bold cursor-pointer"
             >
-              <span>{item.title}</span>
-              <ChevronDown className={`h-5 w-5 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+              <span className="min-w-0 break-words">{item.title}</span>
+              <ChevronDown className={`h-5 w-5 shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
             </button>
-            {open && <div className="border-t-2 border-black px-5 py-4 text-sm text-black/80">{item.content}</div>}
+            <AnimatePresence initial={false}>
+              {open && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.2, ease: 'easeOut' }}
+                  className="overflow-hidden border-t-2 border-black"
+                >
+                  <div className="px-4 sm:px-5 py-4 text-sm text-black/80 break-words">{item.content}</div>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
         );
       })}

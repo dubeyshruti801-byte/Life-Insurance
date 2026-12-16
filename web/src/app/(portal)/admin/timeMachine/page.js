@@ -57,7 +57,7 @@ export default function TimeMachinePage() {
       <Card title="Advance Business Date & Run Daily Job">
         <div className="space-y-4">
           {errMsg && <div className="rounded-[16px] nb-border bg-[#FF5C5C]/25 px-4 py-3 text-sm font-semibold">{errMsg}</div>}
-          <div className="flex flex-wrap items-end gap-3">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-3">
             <DateField
               label="New business date (forward only)"
               value={nextDate || data?.businessDate || ''}
@@ -88,7 +88,7 @@ export default function TimeMachinePage() {
       </Card>
 
       {lastJobResult && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <StatCard label="Lapsed" value={lastJobResult.lapsed} tone="coral" />
           <StatCard label="Paid-Up" value={lastJobResult.paidUp} tone="lilac" />
           <StatCard label="Matured" value={lastJobResult.matured} tone="mint" />

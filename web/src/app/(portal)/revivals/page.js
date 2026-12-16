@@ -185,7 +185,7 @@ export default function RevivalsQueuePage() {
         {isLoading ? (
           <Skeleton className="h-48" />
         ) : isError ? (
-          <div className="rounded-[18px] nb-border bg-[#FF5C5C]/20 p-4 flex items-center justify-between">
+          <div className="rounded-[18px] nb-border bg-[#FF5C5C]/20 p-4 flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm font-semibold">{error?.message || 'Failed to load revivals.'}</span>
             <Button size="sm" variant="secondary" onClick={() => refetch()}>
               Retry

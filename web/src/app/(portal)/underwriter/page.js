@@ -35,7 +35,7 @@ export default function UnderwriterHomePage() {
       {isLoading ? (
         <Skeleton className="h-36" />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <StatCard label="Pending Proposals" value={pending.length} icon={FileText} tone="marigold" href="/proposals?status=PENDING" />
           <StatCard label="Awaiting First Receipt" value={awaitingReceipt.length} icon={Clock} tone="lilac" href="/proposals?status=APPROVED" />
           <StatCard label="Ready to Issue" value={readyToIssue.length} icon={CheckCircle2} tone="mint" href="/proposals?status=APPROVED" />
@@ -49,9 +49,9 @@ export default function UnderwriterHomePage() {
         ) : (
           <div className="space-y-3">
             {readyToIssue.map((p) => (
-              <Link key={p.id} href={`/proposals/${p.id}`} className="block rounded-[16px] nb-border bg-white p-3.5 hover:bg-[#EEF3FF]">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold">{p.proposalNumber} · {p.proposerName} ({p.planName})</span>
+              <Link key={p.id} href={`/proposals/${p.id}`} className="block rounded-[16px] nb-border bg-white p-3.5 hover:bg-[#EEF3FF] transition-colors">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-bold min-w-0 break-words">{p.proposalNumber} · {p.proposerName} ({p.planName})</span>
                   <StatusChip status="APPROVED" label="Ready to Issue" />
                 </div>
               </Link>

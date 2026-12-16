@@ -79,10 +79,10 @@ export default function PolicyLoanPage() {
     const is501 = error?.status === 501;
     return (
       <EmptyState
-        title={is501 ? 'Loan API not available yet' : 'Loan details unavailable'}
+        title={is501 ? 'Loan service unavailable' : 'Loan details unavailable'}
         description={
           is501
-            ? 'This screen connects to Member 3’s /api/v1/loans endpoint once merged.'
+            ? 'Policy loan service is currently unavailable.'
             : error?.message || 'Unable to check loan eligibility.'
         }
       />

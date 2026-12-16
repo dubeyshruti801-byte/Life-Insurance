@@ -3,7 +3,22 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ShieldCheck, Lock, FileCheck2, ArrowDown, Smartphone, Monitor } from 'lucide-react';
+import { motion } from 'motion/react';
+import {
+  ShieldCheck,
+  Lock,
+  FileCheck2,
+  ArrowDown,
+  Smartphone,
+  Monitor,
+  Calculator,
+  FilePlus2,
+  BadgeCheck,
+  Receipt,
+  Landmark,
+  Award,
+  Sparkles,
+} from 'lucide-react';
 import { apiFetch } from '@/lib/apiClient';
 import { formatINR } from '@/lib/format';
 import {
@@ -25,13 +40,20 @@ const LifeLineCanvas = dynamic(() => import('@/components/landing/LifeLineCanvas
 });
 
 const MILESTONES = [
-  { title: '1. Quote', desc: 'Exact age-band rate, term factor, rebate, and modal loading.' },
-  { title: '2. Proposal', desc: 'Proposer KYC + 1–3 nominees totaling 100% in one transaction.' },
-  { title: '3. Issue', desc: 'Underwriter approval + first receipt → idempotent policy & schedule.' },
-  { title: '4. Premiums', desc: 'Whole instalments only, oldest due first, non-destructive reversals.' },
-  { title: '5. Loan', desc: 'Up to 80% of surrender value at 10% p.a. simple interest.' },
-  { title: '6. Maturity / Claim', desc: 'On-time yearly bonus, terminal bonus, or nominee split.' },
+  { title: '1. Quote', rule: 'BR-01–04', tone: 'bg-[#FFC229]', icon: Calculator, desc: 'Exact age-band rate, term factor, high sum assured rebate, and modal loading.' },
+  { title: '2. Proposal', rule: 'BR-05', tone: 'bg-[#BBA6FF]', icon: FilePlus2, desc: 'Proposer KYC plus 1–3 nominees totaling 100% submitted in one transaction.' },
+  { title: '3. Issue', rule: 'BR-06', tone: 'bg-[#2EE6A6]', icon: BadgeCheck, desc: 'Underwriter decision + first receipt → idempotent policy & full schedule.' },
+  { title: '4. Premiums', rule: 'BR-07–09', tone: 'bg-[#EEF3FF]', icon: Receipt, desc: 'Whole instalments only, oldest due first, non-destructive reversals.' },
+  { title: '5. Loan', rule: 'BR-13', tone: 'bg-[#FFC229]', icon: Landmark, desc: 'Up to 80% of surrender value at 10% p.a. simple interest; interest paid first.' },
+  { title: '6. Maturity / Claim', rule: 'BR-14–16', tone: 'bg-[#2EE6A6]', icon: Award, desc: 'On-time yearly bonus, terminal bonus, or net nominee split after loan recovery.' },
 ];
+
+const sectionMotion = {
+  initial: { opacity: 0, y: 14 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, amount: 0.08 },
+  transition: { duration: 0.24, ease: 'easeOut' },
+};
 
 const ROLE_TABS = [
   { key: 'ADMIN', label: 'Admin', desc: 'Configure plans, age-band rates, users, access requests, and advance the Time Machine business date.' },
@@ -106,53 +128,91 @@ export default function LandingPage() {
       : 'PAID_UP';
 
   return (
-    <div className="min-h-screen bg-[#EEF3FF]">
+    <div className="min-h-screen bg-[#EEF3FF] overflow-x-clip">
       {/* Sticky Navbar */}
       <header className="sticky top-0 z-40 border-b-3 border-black bg-white/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-          <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full nb-border bg-[#FFC229] font-display font-extrabold">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-3 sm:px-4">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full nb-border bg-[#FFC229] font-display font-extrabold">
               LI
             </span>
-            <span className="font-display text-xl font-extrabold">LifeGuard</span>
+            <span className="font-display text-lg sm:text-xl font-extrabold truncate">LifeGuard</span>
           </div>
           <nav className="hidden md:flex items-center gap-5 text-sm font-bold">
             <a href="#lifecycle" className="hover:underline">Lifecycle</a>
             <a href="#plans" className="hover:underline">Plans</a>
             <a href="#roles" className="hover:underline">Roles</a>
+            <a href="#security" className="hover:underline">Platform</a>
             <a href="#faq" className="hover:underline">FAQ</a>
           </nav>
-          <div className="flex items-center gap-2.5">
-            <Link href="/register"><Button size="sm" variant="secondary">Request access</Button></Link>
-            <Link href="/login"><Button size="sm">Sign in</Button></Link>
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <Link href="/register"><Button size="sm" variant="secondary" className="text-xs sm:text-sm px-2.5 sm:px-3">Request access</Button></Link>
+            <Link href="/login"><Button size="sm" className="text-xs sm:text-sm px-2.5 sm:px-3">Sign in</Button></Link>
           </div>
         </div>
-        <div className="h-1 bg-[#2B4EFF] transition-all" style={{ width: `${Math.round(scrollProgress * 100)}%` }} />
+        <nav className="flex md:hidden items-center gap-2 overflow-x-auto border-t border-black/15 bg-white px-3 py-2 text-xs font-bold">
+          <a href="#lifecycle" className="shrink-0 rounded-full nb-border bg-[#EEF3FF] px-3 py-1">Lifecycle</a>
+          <a href="#plans" className="shrink-0 rounded-full nb-border bg-[#EEF3FF] px-3 py-1">Plans</a>
+          <a href="#roles" className="shrink-0 rounded-full nb-border bg-[#EEF3FF] px-3 py-1">Roles</a>
+          <a href="#security" className="shrink-0 rounded-full nb-border bg-[#EEF3FF] px-3 py-1">Platform</a>
+          <a href="#faq" className="shrink-0 rounded-full nb-border bg-[#EEF3FF] px-3 py-1">FAQ</a>
+        </nav>
+        <div className="h-1 max-w-full bg-[#2B4EFF] transition-all" style={{ width: `${Math.round(scrollProgress * 100)}%` }} />
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-10 space-y-20">
+      <main className="mx-auto max-w-6xl px-3 sm:px-4 py-6 sm:py-10 space-y-14 sm:space-y-20">
         {/* 1. Hero + Live Quote over 3D Life Line */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-6 space-y-5">
-            <span className="inline-flex rounded-full nb-border bg-[#FFC229] px-3.5 py-1 text-xs font-extrabold uppercase">
-              Policy Lifecycle Platform
+        <section id="quote-box" className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center scroll-mt-24">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.26, ease: 'easeOut' }}
+            className="lg:col-span-6 space-y-5 min-w-0"
+          >
+            <span className="inline-flex items-center gap-1.5 rounded-full nb-border bg-[#FFC229] px-3.5 py-1 text-xs font-extrabold uppercase">
+              <Sparkles className="h-3.5 w-3.5" /> Policy Lifecycle Platform
             </span>
-            <h1 className="font-display text-4xl sm:text-5xl font-extrabold leading-tight">
+            <h1 className="font-display text-3xl sm:text-5xl font-extrabold leading-tight break-words">
               Every rupee, date, and claim — exact for 30 years.
             </h1>
             <p className="text-base text-black/80">
               Quote to Proposal, Issue, Collection, Grace, Revival, Loan, Surrender, Maturity, and Death Claim — powered by deterministic server-side rules.
             </p>
-            <div className="h-56 w-full rounded-[24px] nb-border nb-shadow bg-white overflow-hidden">
+            <div className="h-48 sm:h-56 lg:h-64 w-full rounded-[24px] nb-border nb-shadow bg-white overflow-hidden">
               <LifeLineCanvas progress={scrollProgress} />
             </div>
-            <a href="#lifecycle" className="inline-flex items-center gap-2 text-sm font-bold text-[#2B4EFF]">
+            <a href="#lifecycle" className="inline-flex items-center gap-2 text-sm font-bold text-[#2B4EFF] hover:underline">
               <ArrowDown className="h-4 w-4" /> Explore the 6 lifecycle stages
             </a>
-          </div>
+          </motion.div>
 
-          <div className="lg:col-span-6">
-            <Card title="Instant Public Quote" subtitle="Live calculation (BR-01 to BR-04) — stores nothing">
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.28, delay: 0.05, ease: 'easeOut' }}
+            className="lg:col-span-6 min-w-0"
+          >
+            <Card
+              title="Instant Public Quote"
+              subtitle="Live calculation (BR-01 to BR-04) — stores nothing"
+              action={
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="accent"
+                  onClick={() => {
+                    if (plans.length) setPlanId(String(plans[0].id));
+                    setDob('1996-06-15');
+                    setSumAssured(1000000);
+                    setTermYears(15);
+                    setPaymentMode('MONTHLY');
+                    setTobaccoUse(false);
+                  }}
+                >
+                  AC-1 Preset
+                </Button>
+              }
+            >
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -199,41 +259,74 @@ export default function LandingPage() {
                 </Button>
               </form>
 
+              {quoteMut.isError && (
+                <div className="mt-4 rounded-[18px] nb-border bg-[#FF5C5C]/25 p-4 text-sm font-bold text-[#D62828]">
+                  {quoteMut.error?.message || 'Unable to compute quote right now. Check API connection.'}
+                </div>
+              )}
+
               {quoteMut.data && (
-                <div className="mt-4 rounded-[18px] nb-border bg-[#2EE6A6]/35 p-4">
-                  {quoteMut.data.ok ? (
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <div className="text-xs font-bold">Annual: {formatINR(quoteMut.data.annualPremium)}</div>
-                        <div className="font-display text-2xl font-extrabold tabular-money">
-                          {formatINR(quoteMut.data.installmentPremium)} / instalment
+                <div className="mt-4 space-y-3">
+                  <div className={`rounded-[18px] nb-border p-4 ${quoteMut.data.ok ? 'bg-[#2EE6A6]/35' : 'bg-[#FF5C5C]/25'}`}>
+                    {quoteMut.data.ok ? (
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="text-xs font-bold">Annual: {formatINR(quoteMut.data.annualPremium)}</div>
+                          <div className="font-display text-2xl font-extrabold tabular-money break-words">
+                            {formatINR(quoteMut.data.installmentPremium)} / instalment
+                          </div>
                         </div>
+                        <StatusChip status="IN_FORCE" label={`Age ${quoteMut.data.age}`} />
                       </div>
-                      <StatusChip status="IN_FORCE" label={`Age ${quoteMut.data.age}`} />
-                    </div>
-                  ) : (
-                    <div className="text-sm font-bold text-[#D62828]">{(quoteMut.data.errors || []).join('; ')}</div>
+                    ) : (
+                      <div className="text-sm font-bold text-[#D62828] break-words">{(quoteMut.data.errors || []).join('; ')}</div>
+                    )}
+                  </div>
+                  {quoteMut.data.ok && (
+                    <Breakdown
+                      title="Show working (BR-01 to BR-04)"
+                      steps={[
+                        { label: `Base premium (₹${quoteMut.data.ratePer1000} / 1000)`, rule: 'BR-02', value: quoteMut.data.basePremium },
+                        { label: `Term adjustment (factor ${quoteMut.data.termFactor})`, rule: 'BR-02', value: quoteMut.data.termAdjustment },
+                        { label: 'High Sum Assured rebate', rule: 'BR-03', value: -quoteMut.data.rebate },
+                        { label: 'Tobacco loading', rule: 'BR-04', value: quoteMut.data.tobaccoExtra },
+                      ]}
+                      totalLabel="Instalment payable"
+                      totalAmount={quoteMut.data.installmentPremium}
+                    />
                   )}
                 </div>
               )}
             </Card>
-          </div>
+          </motion.div>
         </section>
 
         {/* 2. How a policy lives */}
-        <section id="lifecycle" className="space-y-6">
-          <h2 className="font-display text-3xl font-extrabold">How a policy lives</h2>
+        <motion.section id="lifecycle" {...sectionMotion} className="space-y-6 scroll-mt-24">
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold">How a policy lives</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {MILESTONES.map((m) => (
-              <Card key={m.title} title={m.title}>
-                <p className="text-sm text-black/80">{m.desc}</p>
-              </Card>
-            ))}
+            {MILESTONES.map((m) => {
+              const Icon = m.icon;
+              return (
+                <Card key={m.title} className="flex flex-col justify-between">
+                  <div>
+                    <div className="mb-3 flex items-center justify-between gap-2">
+                      <span className={`inline-flex h-10 w-10 items-center justify-center rounded-[12px] nb-border ${m.tone}`}>
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      <span className="rounded-full nb-border bg-white px-2.5 py-0.5 text-xs font-extrabold">{m.rule}</span>
+                    </div>
+                    <h3 className="font-display text-lg font-extrabold">{m.title}</h3>
+                    <p className="mt-1.5 text-sm text-black/80">{m.desc}</p>
+                  </div>
+                </Card>
+              );
+            })}
           </div>
-        </section>
+        </motion.section>
 
         {/* 3. Grace, lapse and revival interactive slider */}
-        <section>
+        <motion.section {...sectionMotion}>
           <Card title="Grace, Lapse & Revival Simulator" subtitle="Slide days past due date to see how status rules respond (BR-08, BR-09)" tone="marigold">
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -246,7 +339,8 @@ export default function LandingPage() {
                 max={800}
                 value={daysPastDue}
                 onChange={(e) => setDaysPastDue(Number(e.target.value))}
-                className="w-full accent-black"
+                aria-label="Days past due date"
+                className="w-full accent-black cursor-pointer"
               />
               <p className="text-sm font-medium">
                 {daysPastDue === 0 && 'Paid on schedule — policy remains IN FORCE.'}
@@ -256,11 +350,11 @@ export default function LandingPage() {
               </p>
             </div>
           </Card>
-        </section>
+        </motion.section>
 
         {/* 4. Plans */}
-        <section id="plans" className="space-y-6">
-          <h2 className="font-display text-3xl font-extrabold">Available Plans</h2>
+        <motion.section id="plans" {...sectionMotion} className="space-y-6 scroll-mt-24">
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold">Available Plans</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {(plans.length
               ? plans
@@ -269,18 +363,39 @@ export default function LandingPage() {
                   { id: 2, name: 'Shield Term', planType: 'TERM', minEntryAge: 18, maxEntryAge: 55, minTerm: 5, maxTerm: 30, minSumAssured: 500000, maxSumAssured: 20000000, bonusRatePer1000: 0 },
                 ]
             ).map((p) => (
-              <Card key={p.id} title={p.name} subtitle={p.planType} tone={p.planType === 'ENDOWMENT' ? 'mint' : 'lilac'}>
-                <p className="text-sm font-medium">
-                  Entry age {p.minEntryAge}–{p.maxEntryAge} yrs · Term {p.minTerm}–{p.maxTerm} yrs · Sum Assured {formatINR(p.minSumAssured)} – {formatINR(p.maxSumAssured)}
-                </p>
+              <Card
+                key={p.id}
+                title={p.name}
+                subtitle={p.planType}
+                tone={p.planType === 'ENDOWMENT' ? 'mint' : 'lilac'}
+                action={
+                  <a href="#quote-box" onClick={() => plans.length && setPlanId(String(p.id))}>
+                    <Button size="sm" variant="secondary">Quote plan</Button>
+                  </a>
+                }
+              >
+                <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+                  <div className="rounded-[12px] nb-border bg-white/80 px-3 py-2">
+                    <dt className="text-xs font-semibold text-black/65">Entry Age</dt>
+                    <dd className="font-extrabold">{p.minEntryAge}–{p.maxEntryAge} yrs</dd>
+                  </div>
+                  <div className="rounded-[12px] nb-border bg-white/80 px-3 py-2">
+                    <dt className="text-xs font-semibold text-black/65">Policy Term</dt>
+                    <dd className="font-extrabold">{p.minTerm}–{p.maxTerm} yrs</dd>
+                  </div>
+                  <div className="rounded-[12px] nb-border bg-white/80 px-3 py-2 sm:col-span-2">
+                    <dt className="text-xs font-semibold text-black/65">Sum Assured Range</dt>
+                    <dd className="font-extrabold tabular-money break-words">{formatINR(p.minSumAssured)} – {formatINR(p.maxSumAssured)}</dd>
+                  </div>
+                </dl>
               </Card>
             ))}
           </div>
-        </section>
+        </motion.section>
 
         {/* 5. Your premium, explained */}
-        <section className="space-y-4">
-          <h2 className="font-display text-3xl font-extrabold">Your premium, explained (AC-1)</h2>
+        <motion.section {...sectionMotion} className="space-y-4">
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold">Your premium, explained (AC-1)</h2>
           <Breakdown
             title="Example: Age 30, ₹10,00,000 Endowment, 15 years, Monthly"
             steps={[
@@ -293,11 +408,11 @@ export default function LandingPage() {
             totalLabel="Monthly Instalment"
             totalAmount={379.83}
           />
-        </section>
+        </motion.section>
 
         {/* 6. Built for six roles */}
-        <section id="roles" className="space-y-5">
-          <h2 className="font-display text-3xl font-extrabold">Built for six roles</h2>
+        <motion.section id="roles" {...sectionMotion} className="space-y-5 scroll-mt-24">
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold">Built for six roles</h2>
           <Tabs
             items={ROLE_TABS.map((r) => ({ key: r.key, label: r.label }))}
             activeKey={activeRole}
@@ -306,32 +421,67 @@ export default function LandingPage() {
           <Card title={ROLE_TABS.find((r) => r.key === activeRole)?.label}>
             <p className="text-base font-medium">{ROLE_TABS.find((r) => r.key === activeRole)?.desc}</p>
           </Card>
-        </section>
+        </motion.section>
 
         {/* 7. Web and mobile + security */}
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <Card title="Web Portal & Mobile App" tone="surface">
-            <div className="flex items-center gap-4 text-sm font-medium">
-              <Monitor className="h-8 w-8 shrink-0" />
-              <span>Next.js 16 portal for all 6 roles with httpOnly session cookies.</span>
-            </div>
-            <div className="mt-3 flex items-center gap-4 text-sm font-medium">
-              <Smartphone className="h-8 w-8 shrink-0" />
-              <span>Flutter app for Customers and Agents sharing the exact same APIs.</span>
+        <motion.section id="security" {...sectionMotion} className="grid grid-cols-1 lg:grid-cols-2 gap-6 scroll-mt-24">
+          <Card title="Web Portal & Mobile App" subtitle="Single Express 5 API contract across desktop & phone" tone="surface">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="rounded-[16px] nb-border bg-[#EEF3FF] p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#FF5C5C] border border-black" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#FFC229] border border-black" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#2EE6A6] border border-black" />
+                  </div>
+                  <Monitor className="h-4 w-4 text-black/70" />
+                </div>
+                <div className="font-display text-sm font-extrabold">Next.js 16 Web Portal</div>
+                <p className="text-xs text-black/75">All 6 roles · httpOnly session cookies · reports & CSV export.</p>
+                <div className="flex flex-wrap gap-1">
+                  {['Admin', 'UW', 'Cashier', 'Claims'].map((r) => (
+                    <span key={r} className="rounded-full nb-border bg-white px-2 py-0.5 text-[11px] font-bold">{r}</span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-[16px] nb-border bg-[#2EE6A6]/25 p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-full nb-border bg-[#FFC229] px-2 py-0.5 text-[10px] font-extrabold uppercase">Bearer API</span>
+                  <Smartphone className="h-4 w-4 text-black/70" />
+                </div>
+                <div className="font-display text-sm font-extrabold">Flutter Companion App</div>
+                <p className="text-xs text-black/75">Customer & Agent mobile workflows sharing live backend rules.</p>
+                <div className="flex flex-wrap gap-1">
+                  {['Policies', 'Dues', 'Loan', 'Quote'].map((t) => (
+                    <span key={t} className="rounded-full nb-border bg-white px-2 py-0.5 text-[11px] font-bold">{t}</span>
+                  ))}
+                </div>
+              </div>
             </div>
           </Card>
-          <Card title="Bank-Grade Controls" tone="paper">
-            <ul className="space-y-2 text-sm font-semibold">
-              <li className="flex items-center gap-2"><Lock className="h-4 w-4" /> 5 wrong passwords lock account for 15 minutes; 30-min idle timeout</li>
-              <li className="flex items-center gap-2"><ShieldCheck className="h-4 w-4" /> Server-side role & record scoping (404 on out-of-scope IDs)</li>
-              <li className="flex items-center gap-2"><FileCheck2 className="h-4 w-4" /> Full auditLogs trail + transactional SELECT ... FOR UPDATE</li>
+
+          <Card title="Bank-Grade Controls" subtitle="Server-side enforcement with immutable audit trails" tone="paper">
+            <ul className="space-y-3 text-sm font-semibold">
+              <li className="flex items-start gap-2.5 rounded-[14px] nb-border bg-white px-3.5 py-2.5">
+                <Lock className="h-4 w-4 mt-0.5 shrink-0" />
+                <span>5 wrong passwords lock account for 15 minutes; 30-min idle session timeout</span>
+              </li>
+              <li className="flex items-start gap-2.5 rounded-[14px] nb-border bg-white px-3.5 py-2.5">
+                <ShieldCheck className="h-4 w-4 mt-0.5 shrink-0" />
+                <span>Server-side role & record scoping (404 on out-of-scope policy or claim IDs)</span>
+              </li>
+              <li className="flex items-start gap-2.5 rounded-[14px] nb-border bg-white px-3.5 py-2.5">
+                <FileCheck2 className="h-4 w-4 mt-0.5 shrink-0" />
+                <span>Full auditLogs history + transactional SELECT ... FOR UPDATE on money writes</span>
+              </li>
             </ul>
           </Card>
-        </section>
+        </motion.section>
 
         {/* 8. FAQ, CTA, Footer */}
-        <section id="faq" className="space-y-6">
-          <h2 className="font-display text-3xl font-extrabold">Frequently Asked Questions</h2>
+        <motion.section id="faq" {...sectionMotion} className="space-y-6 scroll-mt-24">
+          <h2 className="font-display text-2xl sm:text-3xl font-extrabold">Frequently Asked Questions</h2>
           <Accordion
             items={[
               { title: 'Can I pay a partial instalment?', content: 'No. Under BR-07, payments must equal one or more exact whole instalments, allocated oldest due first.' },
@@ -342,20 +492,20 @@ export default function LandingPage() {
 
           <Card tone="cobalt" className="text-white">
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h3 className="font-display text-2xl font-extrabold">Ready to explore the live portal?</h3>
+              <div className="min-w-0">
+                <h3 className="font-display text-xl sm:text-2xl font-extrabold">Ready to explore the live portal?</h3>
                 <p className="text-sm text-white/85">Sign in with any demo role or request access.</p>
               </div>
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3">
                 <Link href="/register"><Button variant="accent">Request access</Button></Link>
                 <Link href="/login"><Button variant="secondary">Sign in</Button></Link>
               </div>
             </div>
           </Card>
-        </section>
+        </motion.section>
       </main>
 
-      <footer className="border-t-3 border-black bg-white py-6 text-center text-sm font-semibold">
+      <footer className="border-t-3 border-black bg-white px-4 py-6 text-center text-sm font-semibold">
         LifeGuard Policy Lifecycle System · Built with Express 5, MySQL 8, Next.js 16 & Flutter
       </footer>
     </div>

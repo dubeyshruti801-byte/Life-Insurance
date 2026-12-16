@@ -45,12 +45,12 @@ export default function CashierHomePage() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <StatCard label="Recent Collection" value={totalCollected} isMoney icon={Receipt} tone="mint" href="/receipts" />
         <StatCard label="Approved Revivals Awaiting Payment" value={revivals.length} icon={RefreshCw} tone="marigold" href="/revivals" />
         <StatCard
           label="Proposals Awaiting First Receipt"
-          value={proposalsData?.unavailable ? 'Pending M1' : proposals.length}
+          value={proposalsData?.unavailable ? '—' : proposals.length}
           icon={FileText}
           tone="lilac"
           href="/proposals"
@@ -66,12 +66,12 @@ export default function CashierHomePage() {
           ) : (
             <div className="space-y-3">
               {revivals.slice(0, 5).map((rr) => (
-                <div key={rr.id} className="rounded-[16px] nb-border bg-white p-3.5 flex items-center justify-between gap-3">
-                  <div>
-                    <div className="font-bold">{rr.policyNumber} — {rr.proposerName}</div>
+                <div key={rr.id} className="rounded-[16px] nb-border bg-white p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="font-bold break-words">{rr.policyNumber} — {rr.proposerName}</div>
                     <div className="text-xs text-black/65">Requested {formatDate(rr.requestDate)}</div>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-3 shrink-0">
                     <span className="font-bold tabular-money">{formatINR(rr.totalAmount)}</span>
                     <Link href="/revivals">
                       <Button size="sm">Collect</Button>
@@ -91,12 +91,12 @@ export default function CashierHomePage() {
           ) : (
             <div className="space-y-3">
               {receipts.slice(0, 5).map((r) => (
-                <Link key={r.id} href={`/receipts/${r.id}`} className="block rounded-[16px] nb-border bg-white p-3.5 hover:bg-[#EEF3FF]">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold">{r.receiptNumber} · {r.policyNumber || 'First Premium'}</span>
+                <Link key={r.id} href={`/receipts/${r.id}`} className="block rounded-[16px] nb-border bg-white p-3.5 hover:bg-[#EEF3FF] transition-colors">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold min-w-0 break-words">{r.receiptNumber} · {r.policyNumber || 'First Premium'}</span>
                     <StatusChip status={r.receiptType === 'REVERSAL' ? 'LAPSED' : 'IN_FORCE'} label={r.receiptType} />
                   </div>
-                  <div className="mt-1 flex items-center justify-between text-xs text-black/70">
+                  <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-black/70">
                     <span>{formatDate(r.receiptDate)} · {r.paymentMethod}</span>
                     <span className="font-bold text-black tabular-money">{formatINR(r.amount)}</span>
                   </div>

@@ -948,3 +948,25 @@ test('NFR-3 dashboard equals shared report totals and CSV escapes = + - @', asyn
     .set('Authorization', 'Bearer tok-admin-1');
   assert.equal(badType.status, 400);
 });
+
+test('CR-01 multi-origin CORS allows localhost web/Flutter origins and blocks untrusted origins', async () => {
+  const webRes = await request(app)
+    .get('/api/v1/health')
+    .set('Origin', 'http://localhost:3000');
+  assert.equal(webRes.status, 200);
+  assert.equal(webRes.headers['access-control-allow-origin'], 'http://localhost:3000');
+  assert.equal(webRes.headers['access-control-allow-credentials'], 'true');
+
+  const flutterRes = await request(app)
+    .get('/api/v1/health')
+    .set('Origin', 'http://localhost:5050');
+  assert.equal(flutterRes.status, 200);
+  assert.equal(flutterRes.headers['access-control-allow-origin'], 'http://localhost:5050');
+  assert.equal(flutterRes.headers['access-control-allow-credentials'], 'true');
+
+  const untrustedRes = await request(app)
+    .get('/api/v1/health')
+    .set('Origin', 'https://untrusted.example.com');
+  assert.equal(untrustedRes.status, 200);
+  assert.equal(untrustedRes.headers['access-control-allow-origin'], undefined);
+});

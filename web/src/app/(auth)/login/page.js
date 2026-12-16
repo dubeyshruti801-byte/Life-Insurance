@@ -54,25 +54,25 @@ export default function LoginPage() {
           placeholder="admin@demo.in"
           error={fields.email}
         />
-        <div className="relative">
-          <TextField
-            label="Password"
-            name="password"
-            type={showPwd ? 'text' : 'password'}
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            error={fields.password}
-          />
-          <button
-            type="button"
-            onClick={() => setShowPwd((v) => !v)}
-            aria-label={showPwd ? 'Hide password' : 'Show password'}
-            className="absolute right-3 top-9 inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-[#EEF3FF] cursor-pointer"
-          >
-            {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-          </button>
-        </div>
+        <TextField
+          label="Password"
+          name="password"
+          type={showPwd ? 'text' : 'password'}
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={fields.password}
+          rightSlot={
+            <button
+              type="button"
+              onClick={() => setShowPwd((v) => !v)}
+              aria-label={showPwd ? 'Hide password' : 'Show password'}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-[#EEF3FF] cursor-pointer"
+            >
+              {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          }
+        />
         <Button type="submit" loading={loading} className="w-full">
           Sign in
         </Button>

@@ -45,7 +45,7 @@ export default function AdminHomePage() {
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold">Admin Command Center</h1>
           <p className="text-sm text-black/70">Manage plans, users, access requests, and the business date time machine.</p>
         </div>
-        <div className="w-44">
+        <div className="w-full sm:w-44">
           <TextField label="Month" type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
         </div>
       </div>
@@ -64,13 +64,13 @@ export default function AdminHomePage() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card title="Financial Snapshot">
-          <div className="h-60">
+        <Card title="Financial Snapshot" className="min-w-0">
+          <div className="h-60 min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#00000022" />
-                <XAxis dataKey="name" />
-                <YAxis />
+                <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                <YAxis tick={{ fontSize: 11 }} width={52} />
                 <Tooltip formatter={(v) => formatINR(v)} />
                 <Bar dataKey="amount" fill="#2B4EFF" stroke="#000" strokeWidth={2} radius={[8, 8, 0, 0]} />
               </BarChart>
@@ -78,13 +78,13 @@ export default function AdminHomePage() {
           </div>
         </Card>
 
-        <Card title="Operational Counts">
-          <div className="h-60">
+        <Card title="Operational Counts" className="min-w-0">
+          <div className="h-60 min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={countData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#00000022" />
-                <XAxis dataKey="name" />
-                <YAxis />
+                <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                <YAxis tick={{ fontSize: 11 }} width={36} allowDecimals={false} />
                 <Tooltip />
                 <Bar dataKey="count" fill="#FFC229" stroke="#000" strokeWidth={2} radius={[8, 8, 0, 0]} />
               </BarChart>

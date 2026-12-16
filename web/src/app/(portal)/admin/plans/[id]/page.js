@@ -108,7 +108,7 @@ export default function AdminPlanDetailPage() {
       >
         <div className="space-y-3 mb-4">
           {rates.map((r, idx) => (
-            <div key={idx} className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+            <div key={idx} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
               <TextField
                 label="Min Age"
                 type="number"

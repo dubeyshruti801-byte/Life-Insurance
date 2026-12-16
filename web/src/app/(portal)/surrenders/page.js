@@ -54,10 +54,10 @@ export default function SurrendersQueuePage() {
     const is501 = error?.status === 501;
     return (
       <EmptyState
-        title={is501 ? 'Surrenders API not available yet' : 'Could not load surrenders'}
+        title={is501 ? 'Surrenders unavailable' : 'Could not load surrenders'}
         description={
           is501
-            ? 'This screen connects to Member 3’s /api/v1/surrenders endpoint once merged.'
+            ? 'Surrender workflow service is currently unavailable.'
             : error?.message
         }
       />
@@ -93,7 +93,7 @@ export default function SurrendersQueuePage() {
             sortable: false,
             render: (row) =>
               row.status === 'PENDING' ? (
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button
                     size="sm"
                     variant="mint"

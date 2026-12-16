@@ -60,10 +60,10 @@ export default function LoansQueuePage() {
     const is501 = error?.status === 501;
     return (
       <EmptyState
-        title={is501 ? 'Loans API not available yet' : 'Could not load loans'}
+        title={is501 ? 'Loans unavailable' : 'Could not load loans'}
         description={
           is501
-            ? 'This screen connects to Member 3’s /api/v1/loans endpoint once merged.'
+            ? 'Policy loan service is currently unavailable.'
             : error?.message
         }
       />
@@ -99,7 +99,7 @@ export default function LoansQueuePage() {
             sortable: false,
             render: (row) =>
               row.status === 'REQUESTED' ? (
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button
                     size="sm"
                     variant="mint"

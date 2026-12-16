@@ -62,10 +62,10 @@ export function DataTable({
   return (
     <div className="space-y-4">
       {(onSearchChange || filters || onExport) && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3 flex-1">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3 flex-1 min-w-0">
             {onSearchChange && (
-              <div className="relative min-w-[220px] flex-1 max-w-sm">
+              <div className="relative w-full sm:w-auto sm:min-w-[220px] flex-1 sm:max-w-sm">
                 <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-black/60" />
                 <input
                   type="text"
@@ -147,18 +147,31 @@ export function DataTable({
               <div key={row.id ?? idx} className="rounded-[20px] nb-border nb-shadow-sm bg-white p-4 space-y-2">
                 {columns.map((col) => (
                   <div key={col.key} className="flex items-start justify-between gap-3 text-sm">
-                    <span className="font-semibold text-black/65">{col.label}</span>
-                    <span className="text-right font-medium">{renderCell(row, col)}</span>
+                    <span className="font-semibold text-black/65 shrink-0">{col.label}</span>
+                    <span className="text-right font-medium min-w-0 break-words">{renderCell(row, col)}</span>
                   </div>
                 ))}
               </div>
             ))}
+            {totals && (
+              <div className="rounded-[20px] nb-border nb-shadow-sm bg-[#FFC229]/35 p-4 space-y-2 font-bold">
+                <div className="font-display text-sm font-extrabold">Totals</div>
+                {columns.map((col) =>
+                  totals[col.key] !== undefined ? (
+                    <div key={col.key} className="flex items-start justify-between gap-3 text-sm">
+                      <span className="font-semibold text-black/75 shrink-0">{col.label}</span>
+                      <span className="text-right min-w-0 break-words">{renderCell(totals, col)}</span>
+                    </div>
+                  ) : null
+                )}
+              </div>
+            )}
           </div>
         </>
       )}
 
       {onPageChange && totalPages > 1 && (
-        <div className="flex items-center justify-between pt-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
           <span className="text-xs font-semibold text-black/70">
             Page {page} of {totalPages} ({totalCount} records)
           </span>

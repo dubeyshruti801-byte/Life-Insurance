@@ -18,10 +18,10 @@ export default function PolicyTimelinePage() {
     const is501 = error?.status === 501;
     return (
       <EmptyState
-        title={is501 ? 'Timeline API not available yet' : 'Could not load timeline'}
+        title={is501 ? 'Timeline unavailable' : 'Could not load timeline'}
         description={
           is501
-            ? 'This screen connects to Member 3’s /api/v1/timeline endpoint once merged.'
+            ? 'Policy status timeline service is currently unavailable.'
             : error?.message || 'Unable to load status history.'
         }
       />

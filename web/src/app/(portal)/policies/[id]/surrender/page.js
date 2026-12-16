@@ -58,12 +58,8 @@ export default function PolicySurrenderPage() {
     const is501 = error?.status === 501;
     return (
       <EmptyState
-        title={is501 ? 'Surrender API not available yet' : 'Surrender value unavailable'}
-        description={
-          is501
-            ? 'This screen connects to Member 3’s /api/v1/surrenders endpoint once merged.'
-            : error?.message || 'Unable to compute surrender value.'
-        }
+        title={is501 ? 'Surrender API not available' : 'Surrender value unavailable'}
+        description={error?.message || 'Unable to compute surrender value.'}
       />
     );
   }
@@ -75,7 +71,7 @@ export default function PolicySurrenderPage() {
   return (
     <div className="space-y-6">
       <Card title="Surrender Value Breakdown" subtitle="BR-12: Higher of GSV and SSV minus open loan">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
           <StatCard label="GSV" value={val.gsv} isMoney />
           <StatCard label="SSV" value={val.ssv} isMoney tone="lilac" />
           <StatCard label="Loan Outstanding" value={val.loanOutstanding} isMoney tone="marigold" />
@@ -108,7 +104,7 @@ export default function PolicySurrenderPage() {
         <Card title="Surrender Requests">
           <div className="space-y-3">
             {requests.map((r) => (
-              <div key={r.id} className="rounded-[16px] nb-border bg-white p-4 flex items-center justify-between gap-3">
+              <div key={r.id} className="rounded-[16px] nb-border bg-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <div className="font-bold">Request #{r.id} — {formatDate(r.requestDate)}</div>
                   <div className="text-sm text-black/75">

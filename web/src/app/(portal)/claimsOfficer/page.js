@@ -51,19 +51,19 @@ export default function ClaimsOfficerHomePage() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard label="Pending Death Claims" value={claims.length} icon={Skull} tone="coral" href="/claims" />
         <StatCard label="Early-Claim Flags" value={earlyCount} icon={AlertTriangle} tone="marigold" href="/claims" />
         <StatCard
           label="Pending Surrenders"
-          value={surrendersData?.unavailable ? 'Pending M3' : surrenders.length}
+          value={surrendersData?.unavailable ? '—' : surrenders.length}
           icon={FileWarning}
           tone="lilac"
           href="/surrenders"
         />
         <StatCard
           label="Pending Loans"
-          value={loansData?.unavailable ? 'Pending M3' : loans.length}
+          value={loansData?.unavailable ? '—' : loans.length}
           icon={Landmark}
           tone="mint"
           href="/loans"

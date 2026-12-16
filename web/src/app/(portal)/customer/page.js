@@ -39,10 +39,10 @@ export default function CustomerHomePage() {
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <StatCard
           label="My Policies"
-          value={policiesData?.unavailable ? 'Pending M1' : policies.length}
+          value={policiesData?.unavailable ? '—' : policies.length}
           icon={Shield}
           tone="mint"
           href="/policies"
@@ -64,17 +64,17 @@ export default function CustomerHomePage() {
           <Skeleton className="h-40" />
         ) : policiesData?.unavailable ? (
           <EmptyState
-            title="Policy list pending Member 1"
-            description="Once Member 1 enables /api/v1/policies, your policy cards will appear here. You can still view your due instalments below."
+            title="Could not load policies"
+            description="Policy details are temporarily unavailable. You can still review upcoming dues below."
           />
         ) : !policies.length ? (
           <EmptyState title="No policies yet" description="Contact your agent to start a new proposal." />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {policies.map((p) => (
-              <div key={p.id} className="rounded-[20px] nb-border nb-shadow-sm bg-white p-4 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-display text-lg font-extrabold">{p.policyNumber}</span>
+              <div key={p.id} className="rounded-[20px] nb-border nb-shadow-sm bg-white p-4 space-y-3 min-w-0">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-display text-lg font-extrabold break-words">{p.policyNumber}</span>
                   <StatusChip status={p.status} />
                 </div>
                 <div className="text-sm text-black/75">

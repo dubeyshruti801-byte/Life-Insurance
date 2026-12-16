@@ -111,7 +111,7 @@ export default function ProposalDetailPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card title="Proposer & Plan">
-          <dl className="grid grid-cols-2 gap-3 text-sm">
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
             <div><dt className="text-black/65">Proposer</dt><dd className="font-bold">{prop.proposerName}</dd></div>
             <div><dt className="text-black/65">Mobile</dt><dd className="font-bold">{prop.proposerMobile}</dd></div>
             <div><dt className="text-black/65">Sum Assured</dt><dd className="font-bold tabular-money">{formatINR(prop.sumAssured)}</dd></div>
@@ -138,12 +138,12 @@ export default function ProposalDetailPage() {
         <Card title="Nominees">
           <div className="space-y-2.5 text-sm">
             {(prop.nominees || []).map((n) => (
-              <div key={n.id} className="rounded-[14px] nb-border bg-white p-3 flex justify-between">
-                <div>
-                  <div className="font-bold">{n.fullName} ({n.relation})</div>
-                  <div className="text-xs text-black/65">DOB {formatDate(n.dateOfBirth)}{n.appointeeName ? ` · Appointee: ${n.appointeeName}` : ''}</div>
+              <div key={n.id} className="rounded-[14px] nb-border bg-white p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-bold break-words">{n.fullName} ({n.relation})</div>
+                  <div className="text-xs text-black/65 break-words">DOB {formatDate(n.dateOfBirth)}{n.appointeeName ? ` · Appointee: ${n.appointeeName}` : ''}</div>
                 </div>
-                <span className="font-bold">{n.sharePercent}%</span>
+                <span className="font-bold shrink-0">{n.sharePercent}%</span>
               </div>
             ))}
           </div>
@@ -154,7 +154,7 @@ export default function ProposalDetailPage() {
         <Card title="Underwriter Decision">
           <div className="space-y-4 max-w-lg">
             <TextArea label="Decline reason (required if declining)" value={declineReason} onChange={(e) => setDeclineReason(e.target.value)} />
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-3">
               <Button variant="mint" loading={decideMut.isPending} onClick={() => { setErrMsg(''); decideMut.mutate('APPROVED'); }}>
                 Approve proposal
               </Button>
