@@ -26,8 +26,10 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(NbSpacing.lg),
-          child: NbCard(
-            color: NbColors.marigold,
+          child: NbAnimateEntry(
+            index: 0,
+            child: NbCard(
+              color: NbColors.marigold,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -71,6 +73,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 }

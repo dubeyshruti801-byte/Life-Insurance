@@ -230,40 +230,49 @@ class _NewProposalWizardScreenState
             if (_createdProposal != null) {
               return SingleChildScrollView(
                 child: NbResponsiveContainer(
-                  child: NbCard(
-                    color: NbColors.mint,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const Icon(LucideIcons.circleCheck, size: 42),
-                        const SizedBox(height: 12),
-                        Text(
-                          'Proposal submitted',
-                          style: Theme.of(context).textTheme.headlineLarge,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          _createdProposal!.proposalNumber,
-                          style: nbHeroNumberStyle(fontSize: 28),
-                        ),
-                        const SizedBox(height: 6),
-                        const Text(
-                          'Underwriter review is next. You can track approval, first receipt, and policy issue on the proposal screen.',
-                        ),
-                        const SizedBox(height: 16),
-                        NbButton(
-                          label: 'View proposal status',
-                          onPressed: () => context.go(
-                            '/proposals/${_createdProposal!.id}',
+                  child: NbAnimateEntry(
+                    index: 0,
+                    child: NbCard(
+                      color: NbColors.mint,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Icon(LucideIcons.circleCheck, size: 42),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Proposal submitted',
+                            style: Theme.of(context).textTheme.headlineLarge,
                           ),
-                        ),
-                        const SizedBox(height: 10),
-                        NbButton(
-                          label: 'Back to customers & proposals',
-                          variant: NbButtonVariant.secondary,
-                          onPressed: () => context.pop(true),
-                        ),
-                      ],
+                          const SizedBox(height: 8),
+                          Text(
+                            _createdProposal!.proposalNumber,
+                            style: nbHeroNumberStyle(fontSize: 28),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Underwriter review is next. You can track approval, first receipt, and policy issue on the proposal screen.',
+                          ),
+                          const SizedBox(height: 16),
+                          NbButton(
+                            label: 'View proposal status',
+                            onPressed: () => context.go(
+                              '/proposals/${_createdProposal!.id}',
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          NbButton(
+                            label: 'Back to customers & proposals',
+                            variant: NbButtonVariant.secondary,
+                            onPressed: () {
+                              if (context.canPop()) {
+                                context.pop(true);
+                              } else {
+                                context.go('/agent/customers');
+                              }
+                            },
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -293,10 +302,18 @@ class _NewProposalWizardScreenState
                       NbErrorState(message: _submitError!),
                       const SizedBox(height: 14),
                     ],
-                    if (_step == 0) _buildStep1(plans),
-                    if (_step == 1) _buildStep2(plans),
-                    if (_step == 2) _buildStep3(),
-                    if (_step == 3) _buildStep4(plans),
+                    NbAnimatedSwitch(
+                      child: KeyedSubtree(
+                        key: ValueKey('proposal-step-$_step'),
+                        child: _step == 0
+                            ? _buildStep1(plans)
+                            : (_step == 1
+                                ? _buildStep2(plans)
+                                : (_step == 2
+                                    ? _buildStep3()
+                                    : _buildStep4(plans))),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -376,13 +393,18 @@ class _NewProposalWizardScreenState
             ),
             const SizedBox(height: 12),
             NbTextField(
-              label: 'Email',
+              label: 'Email (optional)',
               controller: _emailCtrl,
               keyboardType: TextInputType.emailAddress,
               errorText: _serverFields['email'],
-              validator: (v) => (v == null || !v.contains('@'))
-                  ? 'Enter a valid email'
-                  : null,
+              validator: (v) {
+                final s = v?.trim() ?? '';
+                if (s.isEmpty) return null;
+                if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(s)) {
+                  return 'Enter a valid email address';
+                }
+                return null;
+              },
             ),
             const SizedBox(height: 12),
             NbTextField(
@@ -417,14 +439,30 @@ class _NewProposalWizardScreenState
                   (v == null || v.trim().isEmpty) ? 'Enter occupation' : null,
             ),
             const SizedBox(height: 12),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text(
-                'Tobacco user',
-                style: TextStyle(fontWeight: FontWeight.w700),
+            Container(
+              decoration: BoxDecoration(
+                borderRadius: NbRadii.controlRadius,
+                border: Border.all(
+                  color: NbColors.ink,
+                  width: 2.5,
+                ),
               ),
-              value: _tobaccoUse,
-              onChanged: (v) => setState(() => _tobaccoUse = v),
+              child: Material(
+                color: NbColors.paper,
+                borderRadius: BorderRadius.circular(13.5),
+                clipBehavior: Clip.antiAlias,
+                child: SwitchListTile(
+                  title: const Text(
+                    'Tobacco user',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle:
+                      const Text('Applies +25% loading after rebate (BR-03)'),
+                  value: _tobaccoUse,
+                  activeTrackColor: NbColors.marigold,
+                  onChanged: (v) => setState(() => _tobaccoUse = v),
+                ),
+              ),
             ),
             const SizedBox(height: 16),
             NbButton(
@@ -596,20 +634,36 @@ class _NewProposalWizardScreenState
         children: [
           NbCard(
             color: exact100 ? NbColors.mint : NbColors.marigold,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Expanded(
-                  child: Text(
-                    'Nominee share total (BR-05)',
-                    style: TextStyle(fontWeight: FontWeight.w800),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Nominee share total (BR-05)',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${total.toStringAsFixed(0)}%',
+                      style: nbHeroNumberStyle(fontSize: 22),
+                    ),
+                  ],
+                ),
+                if (!exact100) ...[
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Total share across all nominees must equal 100% before proceeding.',
+                    style: TextStyle(
+                      color: NbColors.dangerText,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12.5,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  '${total.toStringAsFixed(0)}%',
-                  style: nbHeroNumberStyle(fontSize: 22),
-                ),
+                ],
               ],
             ),
           ),

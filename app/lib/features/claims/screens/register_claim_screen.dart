@@ -147,35 +147,44 @@ class _RegisterClaimScreenState extends ConsumerState<RegisterClaimScreen> {
   }
 
   Widget _buildSuccess(BuildContext context, DeathClaimItem claim) {
-    return NbCard(
-      color: NbColors.mint,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Icon(LucideIcons.circleCheck, size: 40),
-          const SizedBox(height: 10),
-          Text(
-            'Claim registered',
-            style: Theme.of(context).textTheme.headlineLarge,
-          ),
-          const SizedBox(height: 6),
-          Text(claim.claimNumber, style: nbHeroNumberStyle(fontSize: 26)),
-          const SizedBox(height: 8),
-          Text(
-            'Required documents (${claim.requiredDocuments.isNotEmpty ? claim.requiredDocuments.length : _documents.length}):',
-            style: const TextStyle(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 6),
-          for (final doc in (claim.requiredDocuments.isNotEmpty
-              ? claim.requiredDocuments
-              : _documents))
-            Text('• $doc'),
-          const SizedBox(height: 16),
-          NbButton(
-            label: 'Back to claims',
-            onPressed: () => context.pop(true),
-          ),
-        ],
+    return NbAnimateEntry(
+      index: 0,
+      child: NbCard(
+        color: NbColors.mint,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Icon(LucideIcons.circleCheck, size: 40),
+            const SizedBox(height: 10),
+            Text(
+              'Claim registered',
+              style: Theme.of(context).textTheme.headlineLarge,
+            ),
+            const SizedBox(height: 6),
+            Text(claim.claimNumber, style: nbHeroNumberStyle(fontSize: 26)),
+            const SizedBox(height: 8),
+            Text(
+              'Required documents (${claim.requiredDocuments.isNotEmpty ? claim.requiredDocuments.length : _documents.length}):',
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 6),
+            for (final doc in (claim.requiredDocuments.isNotEmpty
+                ? claim.requiredDocuments
+                : _documents))
+              Text('• $doc'),
+            const SizedBox(height: 16),
+            NbButton(
+              label: 'Back to claims',
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop(true);
+                } else {
+                  context.go('/claims');
+                }
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

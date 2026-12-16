@@ -31,6 +31,31 @@ import '../../features/proposals/screens/proposal_detail_screen.dart';
 import '../../features/quote/screens/quote_screen.dart';
 import '../../features/reports/screens/agent_reports_screen.dart';
 
+CustomTransitionPage<void> _nbPage(GoRouterState state, Widget child) {
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    transitionDuration: const Duration(milliseconds: 220),
+    reverseTransitionDuration: const Duration(milliseconds: 180),
+    child: child,
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      if (MediaQuery.disableAnimationsOf(context)) return child;
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      final slide = Tween<Offset>(
+        begin: const Offset(0, 0.03),
+        end: Offset.zero,
+      ).animate(curved);
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(position: slide, child: child),
+      );
+    },
+  );
+}
+
 final appRouterProvider = Provider<GoRouter>((ref) {
   final bridge = ref.watch(authRouterBridgeProvider);
 
@@ -85,31 +110,33 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: '/splash',
-        builder: (_, _) => const SplashScreen(),
+        pageBuilder: (_, state) => _nbPage(state, const SplashScreen()),
       ),
       GoRoute(
         path: '/landing',
-        builder: (_, _) => const LandingScreen(),
+        pageBuilder: (_, state) => _nbPage(state, const LandingScreen()),
       ),
       GoRoute(
         path: '/onboarding',
-        builder: (_, _) => const OnboardingScreen(),
+        pageBuilder: (_, state) => _nbPage(state, const OnboardingScreen()),
       ),
       GoRoute(
         path: '/login',
-        builder: (_, _) => const LoginScreen(),
+        pageBuilder: (_, state) => _nbPage(state, const LoginScreen()),
       ),
       GoRoute(
         path: '/register',
-        builder: (_, _) => const RegisterScreen(),
+        pageBuilder: (_, state) => _nbPage(state, const RegisterScreen()),
       ),
       GoRoute(
         path: '/public-quote',
-        builder: (_, _) => const QuoteScreen(isPublic: true),
+        pageBuilder: (_, state) =>
+            _nbPage(state, const QuoteScreen(isPublic: true)),
       ),
       GoRoute(
         path: '/change-password',
-        builder: (_, _) => const ChangePasswordScreen(),
+        pageBuilder: (_, state) =>
+            _nbPage(state, const ChangePasswordScreen()),
       ),
 
       // Customer bottom navigation shell: Home, Policies, Payments, Quote, More
@@ -219,102 +246,105 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       // Shared policy detail & lifecycle screens
       GoRoute(
         path: '/policies',
-        builder: (_, _) => const PoliciesListScreen(),
+        pageBuilder: (_, state) => _nbPage(state, const PoliciesListScreen()),
       ),
       GoRoute(
         path: '/policies/:id',
-        builder: (_, state) {
+        pageBuilder: (_, state) {
           final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
-          return PolicyDetailScreen(policyId: id);
+          return _nbPage(state, PolicyDetailScreen(policyId: id));
         },
       ),
       GoRoute(
         path: '/policies/:id/schedule',
-        builder: (_, state) {
+        pageBuilder: (_, state) {
           final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
-          return PolicyScheduleScreen(policyId: id);
+          return _nbPage(state, PolicyScheduleScreen(policyId: id));
         },
       ),
       GoRoute(
         path: '/policies/:id/receipts',
-        builder: (_, state) {
+        pageBuilder: (_, state) {
           final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
-          return PolicyReceiptsScreen(policyId: id);
+          return _nbPage(state, PolicyReceiptsScreen(policyId: id));
         },
       ),
       GoRoute(
         path: '/policies/:id/revival',
-        builder: (_, state) {
+        pageBuilder: (_, state) {
           final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
-          return RevivalScreen(policyId: id);
+          return _nbPage(state, RevivalScreen(policyId: id));
         },
       ),
       GoRoute(
         path: '/policies/:id/timeline',
-        builder: (_, state) {
+        pageBuilder: (_, state) {
           final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
-          return TimelineScreen(policyId: id);
+          return _nbPage(state, TimelineScreen(policyId: id));
         },
       ),
       GoRoute(
         path: '/policies/:id/maturity',
-        builder: (_, state) {
+        pageBuilder: (_, state) {
           final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
-          return MaturityScreen(policyId: id);
+          return _nbPage(state, MaturityScreen(policyId: id));
         },
       ),
       GoRoute(
         path: '/policies/:id/surrender',
-        builder: (_, state) {
+        pageBuilder: (_, state) {
           final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
-          return SurrenderScreen(policyId: id);
+          return _nbPage(state, SurrenderScreen(policyId: id));
         },
       ),
       GoRoute(
         path: '/policies/:id/loan',
-        builder: (_, state) {
+        pageBuilder: (_, state) {
           final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
-          return LoanScreen(policyId: id);
+          return _nbPage(state, LoanScreen(policyId: id));
         },
       ),
 
       // Agent-only workflow screens
       GoRoute(
         path: '/proposals/new',
-        builder: (_, state) => NewProposalWizardScreen(
-          initialQuoteData: state.extra is Map<String, dynamic>
-              ? state.extra as Map<String, dynamic>
-              : null,
+        pageBuilder: (_, state) => _nbPage(
+          state,
+          NewProposalWizardScreen(
+            initialQuoteData: state.extra is Map<String, dynamic>
+                ? state.extra as Map<String, dynamic>
+                : null,
+          ),
         ),
       ),
       GoRoute(
         path: '/proposals/:id',
-        builder: (_, state) {
+        pageBuilder: (_, state) {
           final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
-          return ProposalDetailScreen(proposalId: id);
+          return _nbPage(state, ProposalDetailScreen(proposalId: id));
         },
       ),
       GoRoute(
         path: '/receipts/new',
-        builder: (_, state) {
+        pageBuilder: (_, state) {
           final id = int.tryParse(state.uri.queryParameters['policyId'] ?? '');
-          return RecordPaymentScreen(initialPolicyId: id);
+          return _nbPage(state, RecordPaymentScreen(initialPolicyId: id));
         },
       ),
       GoRoute(
         path: '/claims',
-        builder: (_, _) => const ClaimsListScreen(),
+        pageBuilder: (_, state) => _nbPage(state, const ClaimsListScreen()),
       ),
       GoRoute(
         path: '/claims/new',
-        builder: (_, state) {
+        pageBuilder: (_, state) {
           final id = int.tryParse(state.uri.queryParameters['policyId'] ?? '');
-          return RegisterClaimScreen(initialPolicyId: id);
+          return _nbPage(state, RegisterClaimScreen(initialPolicyId: id));
         },
       ),
       GoRoute(
         path: '/reports',
-        builder: (_, _) => const AgentReportsScreen(),
+        pageBuilder: (_, state) => _nbPage(state, const AgentReportsScreen()),
       ),
     ],
   );

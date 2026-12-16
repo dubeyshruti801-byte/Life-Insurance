@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:life_insurance_app/core/network/api_client.dart';
 import 'package:life_insurance_app/core/network/api_providers.dart';
 import 'package:life_insurance_app/core/network/token_storage.dart';
@@ -12,7 +13,9 @@ import 'package:life_insurance_app/core/theme/nb_theme.dart';
 import 'package:life_insurance_app/core/theme/nb_tokens.dart';
 import 'package:life_insurance_app/features/auth/data/auth_models.dart';
 import 'package:life_insurance_app/features/auth/providers/auth_provider.dart';
+import 'package:life_insurance_app/features/auth/screens/change_password_screen.dart';
 import 'package:life_insurance_app/features/auth/screens/login_screen.dart';
+import 'package:life_insurance_app/features/auth/screens/register_screen.dart';
 import 'package:life_insurance_app/features/claims/screens/claims_list_screen.dart';
 import 'package:life_insurance_app/features/claims/screens/register_claim_screen.dart';
 import 'package:life_insurance_app/features/home/screens/agent_home_screen.dart';
@@ -787,4 +790,232 @@ void main() {
     expect(find.text('Frequently asked policy questions'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+      'CustomerHomeScreen derives real Next due from /installments even when /policies omits nextDue & shows Quick actions',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final adapter = _NoListNextDueAdapter();
+    final customer = AuthUser(
+      id: 2,
+      fullName: 'Aarav',
+      email: 'customer1@demo.in',
+      roleRaw: 'CUSTOMER',
+    );
+
+    await tester.pumpWidget(
+      buildApp(
+        const Scaffold(body: CustomerHomeScreen()),
+        adapter,
+        user: customer,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(adapter.pathsCalled, contains('GET /installments'));
+    expect(find.text('₹4,300.00'), findsWidgets);
+    expect(find.textContaining('LI000001 · 2026-12-01'), findsOneWidget);
+    expect(find.text('Quick actions'), findsOneWidget);
+    expect(find.text('Payments & receipts'), findsOneWidget);
+    expect(find.text('Change password'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('AgentHomeScreen displays all 6 quick actions and KPI affordances',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1440, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final adapter = _ApiTestAdapter();
+    final agent = AuthUser(
+      id: 3,
+      fullName: 'Agent One',
+      email: 'agent1@demo.in',
+      roleRaw: 'AGENT',
+    );
+
+    await tester.pumpWidget(
+      buildApp(
+        const Scaffold(body: AgentHomeScreen()),
+        adapter,
+        user: agent,
+        size: const Size(1440, 900),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('New proposal (FR-05)'), findsOneWidget);
+    expect(find.text('Due follow-ups (FR-11)'), findsOneWidget);
+    expect(find.text('Record payment (FR-12)'), findsOneWidget);
+    expect(find.text('Quick quote (FR-01)'), findsOneWidget);
+    expect(find.text('Register claim (FR-20)'), findsOneWidget);
+    expect(find.text('Agent reports (FR-26)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('RevivalScreen blocks duplicate form when PENDING revival exists',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final adapter = _PendingRevivalAdapter();
+    final customer = AuthUser(
+      id: 2,
+      fullName: 'Aarav',
+      email: 'customer1@demo.in',
+      roleRaw: 'CUSTOMER',
+    );
+
+    await tester.pumpWidget(
+      buildApp(const RevivalScreen(policyId: 1), adapter, user: customer),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('A revival request is pending Underwriter review.'),
+      findsOneWidget,
+    );
+    expect(find.text('Submit revival request'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('RegisterScreen & ChangePasswordScreen validate and animate cleanly',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final adapter = _ApiTestAdapter();
+    await tester.pumpWidget(
+      ProviderScope(
+        key: UniqueKey(),
+        child: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(360, 800),
+            disableAnimations: false,
+          ),
+          child: MaterialApp(
+            theme: buildNbTheme(),
+            home: const Scaffold(
+              body: Column(
+                children: [
+                  NbStatCard(
+                    label: 'Count up',
+                    value: '₹4,300.00',
+                    icon: LucideIcons.indianRupee,
+                  ),
+                  SizedBox(height: 8),
+                  NbAnimateEntry(
+                    index: 1,
+                    child: Text('Animated block'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    expect(find.text('₹4,300.00'), findsOneWidget);
+    expect(find.text('Animated block'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(buildApp(const ChangePasswordScreen(), adapter));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Update password'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter your current password'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(buildApp(const RegisterScreen(), adapter));
+    await tester.pumpAndSettle();
+    expect(find.text('Request portal access'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _NoListNextDueAdapter extends _ApiTestAdapter {
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    final p = options.uri.path.replaceFirst('/api/v1', '');
+    if (p == '/policies') {
+      pathsCalled.add('${options.method} $p');
+      return ResponseBody.fromString(
+        jsonEncode({
+          'success': true,
+          'data': {
+            'items': [
+              {
+                'id': 1,
+                'policyNumber': 'LI000001',
+                'status': 'IN_FORCE',
+                'sumAssured': 1000000,
+                'termYears': 20,
+                'paymentMode': 'YEARLY',
+                'installmentAmount': 4300,
+                'annualPremium': 4300,
+                'commencementDate': '2021-01-01',
+                'maturityDate': '2041-01-01',
+                'planName': 'Secure Endowment',
+                'planType': 'ENDOWMENT',
+                'proposerName': 'Aarav Sharma',
+                'proposerMobile': '9876543210',
+              },
+            ],
+            'total': 1,
+            'page': 1,
+            'limit': 50,
+          },
+        }),
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    }
+    return super.fetch(options, requestStream, cancelFuture);
+  }
+}
+
+class _PendingRevivalAdapter extends _ApiTestAdapter {
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    final p = options.uri.path.replaceFirst('/api/v1', '');
+    if (p == '/revivals') {
+      pathsCalled.add('${options.method} $p');
+      return ResponseBody.fromString(
+        jsonEncode({
+          'success': true,
+          'data': {
+            'items': [
+              {
+                'id': 2,
+                'policyId': 1,
+                'status': 'PENDING',
+                'totalAmount': 4495.09,
+                'arrearsAmount': 4300,
+                'interestAmount': 195.09,
+              },
+            ],
+          },
+        }),
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    }
+    return super.fetch(options, requestStream, cancelFuture);
+  }
 }

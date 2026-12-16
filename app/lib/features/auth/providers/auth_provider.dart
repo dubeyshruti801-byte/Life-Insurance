@@ -67,8 +67,15 @@ class AuthNotifier extends Notifier<AuthState> {
     final storage = ref.read(tokenStorageProvider);
     final repo = ref.read(authRepositoryProvider);
 
-    final seen = await storage.hasSeenOnboarding();
-    final token = await storage.readToken();
+    bool seen = false;
+    String? token;
+    try {
+      seen = await storage.hasSeenOnboarding();
+      token = await storage.readToken();
+    } catch (_) {
+      seen = false;
+      token = null;
+    }
     if (token == null || token.isEmpty) {
       if (!ref.mounted) return;
       state = AuthState(initialized: true, seenOnboarding: seen);

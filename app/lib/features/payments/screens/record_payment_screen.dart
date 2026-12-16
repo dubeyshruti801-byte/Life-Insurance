@@ -157,42 +157,51 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
       (p) => p.id == _policyId,
       orElse: () => _policies.first,
     );
-    return NbCard(
-      color: NbColors.mint,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Icon(LucideIcons.circleCheck, size: 40),
-          const SizedBox(height: 10),
-          Text(
-            'Payment recorded',
-            style: Theme.of(context).textTheme.headlineLarge,
-          ),
-          const SizedBox(height: 6),
-          Text(r.receiptNumber, style: nbHeroNumberStyle(fontSize: 26)),
-          Text(
-            NbFormatters.inr(r.amount),
-            style: nbHeroNumberStyle(fontSize: 22),
-          ),
-          Text('Policy: ${policy.policyNumber}'),
-          const SizedBox(height: 16),
-          NbButton(
-            label: 'Share receipt as text',
-            icon: LucideIcons.share2,
-            variant: NbButtonVariant.accent,
-            onPressed: () => LauncherHelper.shareTextReceipt(
-              context,
-              title: r.receiptNumber,
-              text: r.toShareText(policyNo: policy.policyNumber),
+    return NbAnimateEntry(
+      index: 0,
+      child: NbCard(
+        color: NbColors.mint,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Icon(LucideIcons.circleCheck, size: 40),
+            const SizedBox(height: 10),
+            Text(
+              'Payment recorded',
+              style: Theme.of(context).textTheme.headlineLarge,
             ),
-          ),
-          const SizedBox(height: 10),
-          NbButton(
-            label: 'Done',
-            variant: NbButtonVariant.secondary,
-            onPressed: () => context.pop(true),
-          ),
-        ],
+            const SizedBox(height: 6),
+            Text(r.receiptNumber, style: nbHeroNumberStyle(fontSize: 26)),
+            Text(
+              NbFormatters.inr(r.amount),
+              style: nbHeroNumberStyle(fontSize: 22),
+            ),
+            Text('Policy: ${policy.policyNumber}'),
+            const SizedBox(height: 16),
+            NbButton(
+              label: 'Share receipt as text',
+              icon: LucideIcons.share2,
+              variant: NbButtonVariant.accent,
+              onPressed: () => LauncherHelper.shareTextReceipt(
+                context,
+                title: r.receiptNumber,
+                text: r.toShareText(policyNo: policy.policyNumber),
+              ),
+            ),
+            const SizedBox(height: 10),
+            NbButton(
+              label: 'Done',
+              variant: NbButtonVariant.secondary,
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop(true);
+                } else {
+                  context.go('/agent/dues');
+                }
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

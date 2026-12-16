@@ -167,57 +167,90 @@ class _RevivalScreenState extends ConsumerState<RevivalScreen> {
                                 initiallyExpanded: true,
                               ),
                               const SizedBox(height: 14),
-                              NbCard(
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    Text(
-                                      'Request revival',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleLarge,
-                                    ),
-                                    if (_quote!.healthDeclarationRequired) ...[
-                                      const SizedBox(height: 8),
-                                      const NbChip(
-                                        status: 'PENDING',
-                                        labelOverride:
-                                            'Good-health declaration required (>180 days)',
-                                      ),
-                                      const SizedBox(height: 10),
-                                      NbTextField(
-                                        label: 'Health declaration statement',
-                                        hint:
-                                            'I confirm the life assured is in good health…',
-                                        controller: _healthCtrl,
-                                        maxLines: 3,
-                                      ),
-                                      const SizedBox(height: 8),
-                                      CheckboxListTile(
-                                        contentPadding: EdgeInsets.zero,
-                                        value: _healthAccepted,
-                                        onChanged: (v) => setState(
-                                          () => _healthAccepted = v ?? false,
-                                        ),
-                                        title: const Text(
-                                          'I declare the proposer is in good health',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.w700,
+                              if (_requests.any((r) =>
+                                  r.status.toUpperCase() == 'PENDING' ||
+                                  r.status.toUpperCase() == 'APPROVED'))
+                                NbAnimateEntry(
+                                  index: 1,
+                                  child: NbCard(
+                                    color: NbColors.lilac,
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const Icon(LucideIcons.clock, size: 22),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Text(
+                                            _requests.any((r) =>
+                                                    r.status.toUpperCase() ==
+                                                    'APPROVED')
+                                                ? 'Revival approved! Visit a Cashier desk to complete payment and restore policy IN_FORCE (G9 / BR-09).'
+                                                : 'A revival request is pending Underwriter review.',
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    ],
-                                    const SizedBox(height: 12),
-                                    NbButton(
-                                      label: 'Submit revival request',
-                                      icon: LucideIcons.rotateCcw,
-                                      loading: _submitting,
-                                      onPressed: _submitRevival,
+                                      ],
                                     ),
-                                  ],
+                                  ),
+                                )
+                              else
+                                NbAnimateEntry(
+                                  index: 1,
+                                  child: NbCard(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        Text(
+                                          'Request revival',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleLarge,
+                                        ),
+                                        if (_quote!.healthDeclarationRequired) ...[
+                                          const SizedBox(height: 8),
+                                          const NbChip(
+                                            status: 'PENDING',
+                                            labelOverride:
+                                                'Good-health declaration required (>180 days)',
+                                          ),
+                                          const SizedBox(height: 10),
+                                          NbTextField(
+                                            label: 'Health declaration statement',
+                                            hint:
+                                                'I confirm the life assured is in good health…',
+                                            controller: _healthCtrl,
+                                            maxLines: 3,
+                                          ),
+                                          const SizedBox(height: 8),
+                                          CheckboxListTile(
+                                            contentPadding: EdgeInsets.zero,
+                                            value: _healthAccepted,
+                                            onChanged: (v) => setState(
+                                              () => _healthAccepted = v ?? false,
+                                            ),
+                                            title: const Text(
+                                              'I declare the proposer is in good health',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                        const SizedBox(height: 12),
+                                        NbButton(
+                                          label: 'Submit revival request',
+                                          icon: LucideIcons.rotateCcw,
+                                          loading: _submitting,
+                                          onPressed: _submitRevival,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
-                              ),
                             ] else if (_quote != null) ...[
                               NbEmpty(
                                 title: 'Revival quote unavailable',

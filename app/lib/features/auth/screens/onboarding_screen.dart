@@ -90,8 +90,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   itemBuilder: (context, index) {
                     final item = _pages[index];
                     return Center(
-                      child: NbCard(
-                        color: item.color,
+                      child: NbAnimateEntry(
+                        key: ValueKey('onboard-$index'),
+                        index: 0,
+                        child: NbCard(
+                          color: item.color,
                         padding: const EdgeInsets.all(24),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -126,8 +129,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           ],
                         ),
                       ),
-                    );
-                  },
+                    ),
+                  );
+                },
                 ),
               ),
               const SizedBox(height: 16),

@@ -530,7 +530,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
                 error: (err, _) {
                   final apiErr = err is ApiException ? err : null;
                   final msg = apiErr?.isNotImplemented == true
-                      ? 'Public plans/quotes API returns 501 until Member 1 merges Part 1.'
+                      ? 'Insurance plans endpoint returned 501. Verify backend setup and retry.'
                       : (apiErr?.message ?? 'Could not fetch /plans/public.');
                   return _ApiStatusBanner(
                     title: 'Public plans unavailable',
@@ -669,9 +669,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
                       if (_quoteError != null) ...[
                         const SizedBox(height: 12),
                         _ApiStatusBanner(
-                          title: _quoteError!.isNotImplemented
-                              ? 'Pending Member 1 backend merge'
-                              : 'Could not calculate quote',
+                          title: 'Could not calculate quote',
                           message: _quoteError!.message,
                           color: NbColors.coral,
                         ),
@@ -1048,9 +1046,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
             error: (err, _) {
               final apiErr = err is ApiException ? err : null;
               return _ApiStatusBanner(
-                title: apiErr?.isNotImplemented == true
-                    ? 'Live plans endpoint pending Member 1'
-                    : 'Could not load public plans',
+                title: 'Could not load public plans',
                 message: apiErr?.message ?? 'Check backend connection and retry.',
                 color: NbColors.surface,
                 onRetry: () => ref.invalidate(publicPlansProvider),

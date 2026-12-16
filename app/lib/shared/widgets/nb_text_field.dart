@@ -23,6 +23,7 @@ class NbTextField extends StatelessWidget {
   final bool readOnly;
   final bool enabled;
   final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
   final FormFieldValidator<String>? validator;
   final VoidCallback? onTap;
   final TextCapitalization textCapitalization;
@@ -46,6 +47,7 @@ class NbTextField extends StatelessWidget {
     this.readOnly = false,
     this.enabled = true,
     this.onChanged,
+    this.onSubmitted,
     this.validator,
     this.onTap,
     this.textCapitalization = TextCapitalization.none,
@@ -95,6 +97,7 @@ class NbTextField extends StatelessWidget {
             readOnly: readOnly,
             enabled: enabled,
             onChanged: onChanged,
+            onFieldSubmitted: onSubmitted,
             validator: validator,
             onTap: onTap,
             textCapitalization: textCapitalization,

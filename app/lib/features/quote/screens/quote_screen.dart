@@ -298,78 +298,97 @@ class _QuoteScreenState extends ConsumerState<QuoteScreen> {
                     ),
                     const SizedBox(height: 16),
                     if (_errorMessage != null)
-                      NbErrorState(
-                        message: _errorMessage!,
-                        isOffline: _isOffline,
-                        onRetry: () => _calculate(plans),
+                      NbAnimateEntry(
+                        index: 0,
+                        child: NbErrorState(
+                          message: _errorMessage!,
+                          isOffline: _isOffline,
+                          onRetry: () => _calculate(plans),
+                        ),
                       ),
-                    if (_quote != null) ...[
-                      NbCard(
-                        color: NbColors.mint,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    NbAnimatedSwitch(
+                      child: _quote == null
+                          ? const SizedBox.shrink(key: ValueKey('no-quote'))
+                          : Column(
+                              key: ValueKey(
+                                'quote-${_quote!.installmentAmount}-${_quote!.annualPremium}',
+                              ),
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Expanded(
-                                  child: Text(
-                                    'Quoted instalment',
-                                    style:
-                                        Theme.of(context).textTheme.titleMedium,
+                                NbCard(
+                                  color: NbColors.mint,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              'Quoted instalment',
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .titleMedium,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          NbChip(
+                                            status: 'IN_FORCE',
+                                            labelOverride: 'Age ${_quote!.age}',
+                                            colorOverride: NbColors.surface,
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        NbFormatters.inr(
+                                            _quote!.installmentAmount),
+                                        style: nbHeroNumberStyle(fontSize: 32),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'Annual premium: ${NbFormatters.inr(_quote!.annualPremium)} (${_quote!.installmentsPerYear}× / year)',
+                                        style: nbTabularStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      if (user != null && user.isAgent) ...[
+                                        const SizedBox(height: 14),
+                                        NbButton(
+                                          label:
+                                              'Start proposal with this quote',
+                                          icon: LucideIcons.filePlus,
+                                          variant: NbButtonVariant.primary,
+                                          onPressed: () => context.push(
+                                            '/proposals/new',
+                                            extra: {
+                                              'planId': activePlan.id,
+                                              'sumAssured':
+                                                  _sumAssuredCtrl.text.trim(),
+                                              'termYears': _termYears.round(),
+                                              'paymentMode': _paymentMode,
+                                              'dob': _dob,
+                                              'tobaccoUse': _tobaccoUse,
+                                            },
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                NbChip(
-                                  status: 'IN_FORCE',
-                                  labelOverride: 'Age ${_quote!.age}',
-                                  colorOverride: NbColors.surface,
+                                const SizedBox(height: 12),
+                                NbBreakdown(
+                                  title: 'Show your working',
+                                  subtitle: 'BR-01 to BR-04 calculation steps',
+                                  steps: _quote!.breakdownSteps,
+                                  initiallyExpanded: true,
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              NbFormatters.inr(_quote!.installmentAmount),
-                              style: nbHeroNumberStyle(fontSize: 32),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'Annual premium: ${NbFormatters.inr(_quote!.annualPremium)} (${_quote!.installmentsPerYear}× / year)',
-                              style: nbTabularStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            if (user != null && user.isAgent) ...[
-                              const SizedBox(height: 14),
-                              NbButton(
-                                label: 'Start proposal with this quote',
-                                icon: LucideIcons.filePlus,
-                                variant: NbButtonVariant.primary,
-                                onPressed: () => context.push(
-                                  '/proposals/new',
-                                  extra: {
-                                    'planId': activePlan.id,
-                                    'sumAssured': _sumAssuredCtrl.text.trim(),
-                                    'termYears': _termYears.round(),
-                                    'paymentMode': _paymentMode,
-                                    'dob': _dob,
-                                    'tobaccoUse': _tobaccoUse,
-                                  },
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      NbBreakdown(
-                        title: 'Show your working',
-                        subtitle: 'BR-01 to BR-04 calculation steps',
-                        steps: _quote!.breakdownSteps,
-                        initiallyExpanded: true,
-                      ),
-                    ],
+                    ),
                   ],
                 ),
               );

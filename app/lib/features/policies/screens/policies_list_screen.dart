@@ -111,6 +111,7 @@ class _PoliciesListScreenState extends ConsumerState<PoliciesListScreen> {
                 hint: 'Policy number or customer name',
                 controller: _searchCtrl,
                 textInputAction: TextInputAction.search,
+                onSubmitted: (_) => _load(reset: true),
                 suffixIcon: IconButton(
                   icon: const Icon(LucideIcons.search, size: 18),
                   onPressed: () => _load(reset: true),
@@ -229,10 +230,12 @@ class _PoliciesListScreenState extends ConsumerState<PoliciesListScreen> {
           );
         }
         final p = _items[index];
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: NbCard(
-            onTap: () => context.push('/policies/${p.id}'),
+        return NbAnimateEntry(
+          index: index,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: NbCard(
+              onTap: () => context.push('/policies/${p.id}'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -272,17 +275,18 @@ class _PoliciesListScreenState extends ConsumerState<PoliciesListScreen> {
                     ),
                   ],
                 ),
-                if (p.nextDue != null) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    'Next due: ${NbFormatters.dateLabel(p.nextDue!.dueDate)} (${NbFormatters.inr(p.nextDue!.amount)})',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: NbColors.cobalt,
-                          fontWeight: FontWeight.w700,
-                        ),
-                  ),
+                  if (p.nextDue != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      'Next due: ${NbFormatters.dateLabel(p.nextDue!.dueDate)} (${NbFormatters.inr(p.nextDue!.amount)})',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: NbColors.cobalt,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         );

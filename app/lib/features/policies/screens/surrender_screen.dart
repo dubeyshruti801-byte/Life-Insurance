@@ -123,44 +123,54 @@ class _SurrenderScreenState extends ConsumerState<SurrenderScreen> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             if (_value != null && _value!.eligible) ...[
-                              NbCard(
-                                color: NbColors.marigold,
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Net surrender payable',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleMedium,
-                                    ),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      NbFormatters.inr(_value!.netPayable),
-                                      style: nbHeroNumberStyle(fontSize: 30),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      'Gross value: ${NbFormatters.inr(_value!.surrenderValue)} · Loan deduction: ${NbFormatters.inr(_value!.loanOutstanding)}',
-                                    ),
-                                  ],
+                              NbAnimateEntry(
+                                index: 0,
+                                child: NbCard(
+                                  color: NbColors.marigold,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Net surrender payable',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleMedium,
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        NbFormatters.inr(_value!.netPayable),
+                                        style: nbHeroNumberStyle(fontSize: 30),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        'Gross value: ${NbFormatters.inr(_value!.surrenderValue)} · Loan deduction: ${NbFormatters.inr(_value!.loanOutstanding)}',
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 12),
-                              NbBreakdown(
-                                title: 'Show your working',
-                                subtitle: 'BR-12 GSV vs SSV calculation',
-                                steps: _value!.breakdownSteps,
-                                initiallyExpanded: true,
+                              NbAnimateEntry(
+                                index: 1,
+                                child: NbBreakdown(
+                                  title: 'Show your working',
+                                  subtitle: 'BR-12 GSV vs SSV calculation',
+                                  steps: _value!.breakdownSteps,
+                                  initiallyExpanded: true,
+                                ),
                               ),
                               if (!hasOpenRequest) ...[
                                 const SizedBox(height: 14),
-                                NbButton(
-                                  label: 'Request surrender',
-                                  icon: LucideIcons.banknoteArrowDown,
-                                  variant: NbButtonVariant.danger,
-                                  loading: _submitting,
-                                  onPressed: _requestSurrender,
+                                NbAnimateEntry(
+                                  index: 2,
+                                  child: NbButton(
+                                    label: 'Request surrender',
+                                    icon: LucideIcons.banknoteArrowDown,
+                                    variant: NbButtonVariant.danger,
+                                    loading: _submitting,
+                                    onPressed: _requestSurrender,
+                                  ),
                                 ),
                               ],
                             ] else if (_value != null)
