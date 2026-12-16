@@ -1,12 +1,15 @@
 'use client';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/apiClient';
+import { usePortalUser } from '../../../layout';
 import { formatDate, formatINR } from '@/lib/format';
 import { Button, Card, EmptyState, Skeleton, StatCard, StatusChip } from '@/components/ui';
 
 export default function PolicyOverviewPage() {
   const { id } = useParams();
+  const { user } = usePortalUser();
   const { data: p, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['policies', id],
     queryFn: () => apiFetch(`/policies/${id}`),
@@ -71,6 +74,30 @@ export default function PolicyOverviewPage() {
           </div>
         </Card>
       </div>
+
+      <Card title="Lifecycle Actions" subtitle={`Available actions for ${user?.role?.replaceAll('_', ' ') || 'your role'}`}>
+        <div className="flex flex-wrap gap-3">
+          <Link href={`/policies/${id}/schedule`}><Button size="sm" variant="secondary">View Schedule</Button></Link>
+          <Link href={`/policies/${id}/receipts`}><Button size="sm" variant="secondary">View Receipts</Button></Link>
+          <Link href={`/policies/${id}/timeline`}><Button size="sm" variant="secondary">Status Timeline</Button></Link>
+          <Link href={`/policies/${id}/maturity`}><Button size="sm" variant="secondary">Maturity Projection</Button></Link>
+          {p.status === 'IN_FORCE' && ['CASHIER', 'AGENT'].includes(user?.role) && (
+            <Link href={`/receipts/new?policyId=${id}`}><Button size="sm" variant="mint">Collect Renewal</Button></Link>
+          )}
+          {p.status === 'LAPSED' && (
+            <Link href={`/policies/${id}/revival`}><Button size="sm" variant="accent">Revival Quote & Request</Button></Link>
+          )}
+          {['IN_FORCE', 'PAID_UP'].includes(p.status) && ['CUSTOMER', 'AGENT'].includes(user?.role) && (
+            <Link href={`/policies/${id}/surrender`}><Button size="sm" variant="secondary">Surrender</Button></Link>
+          )}
+          {p.status === 'IN_FORCE' && user?.role === 'CUSTOMER' && (
+            <Link href={`/policies/${id}/loan`}><Button size="sm" variant="secondary">Policy Loan</Button></Link>
+          )}
+          {['IN_FORCE', 'PAID_UP', 'LAPSED'].includes(p.status) && ['AGENT', 'CLAIMS_OFFICER', 'ADMIN'].includes(user?.role) && (
+            <Link href={`/policies/${id}/claim`}><Button size="sm" variant="danger">Register Death Claim</Button></Link>
+          )}
+        </div>
+      </Card>
     </div>
   );
 }

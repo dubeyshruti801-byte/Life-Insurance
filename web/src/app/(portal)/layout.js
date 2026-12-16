@@ -1,9 +1,10 @@
 'use client';
 import { createContext, useContext, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { apiFetch, clearTabToken } from '@/lib/apiClient';
-import { NAVIGATION } from '@/config/navigation';
+import { ROLE_HOME } from '@/lib/format';
+import { canAccessPath, NAVIGATION } from '@/config/navigation';
 import { BottomNav, Drawer, Navbar, ScrollToTop, Sidebar, Skeleton } from '@/components/ui';
 
 const PortalContext = createContext({ user: null });
@@ -14,6 +15,7 @@ export function usePortalUser() {
 
 export default function PortalLayout({ children }) {
   const router = useRouter();
+  const pathname = usePathname();
   const queryClient = useQueryClient();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -78,6 +80,7 @@ export default function PortalLayout({ children }) {
   }
 
   const navItems = NAVIGATION[user.role] || [];
+  const allowed = canAccessPath(user.role, pathname);
 
   return (
     <PortalContext.Provider value={{ user }}>
@@ -89,7 +92,29 @@ export default function PortalLayout({ children }) {
             <Sidebar items={navItems} />
           </aside>
 
-          <main className="flex-1 min-w-0 p-3 sm:p-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pb-8">{children}</main>
+          <main className="flex-1 min-w-0 p-3 sm:p-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:pb-8">
+            {allowed ? (
+              children
+            ) : (
+              <div className="mx-auto max-w-md rounded-[24px] nb-border nb-shadow bg-white p-6 text-center space-y-3">
+                <div className="inline-flex rounded-full nb-border bg-[#FF5C5C] px-3 py-1 text-xs font-extrabold uppercase">
+                  403 Restricted
+                </div>
+                <h2 className="font-display text-2xl font-extrabold">Access Denied</h2>
+                <p className="text-sm text-black/75">
+                  Your role (<strong>{user.role.replaceAll('_', ' ')}</strong>) does not have permission to view{' '}
+                  <code>{pathname}</code>.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => router.replace(ROLE_HOME[user.role] || '/policies')}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-[16px] nb-border nb-shadow-sm nb-press bg-[#2B4EFF] px-5 py-2 text-sm font-bold text-white cursor-pointer"
+                >
+                  Go to my workspace
+                </button>
+              </div>
+            )}
+          </main>
         </div>
 
         <BottomNav items={navItems} onMoreClick={() => setDrawerOpen(true)} />
