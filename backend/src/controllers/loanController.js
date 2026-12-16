@@ -4,12 +4,14 @@ import { AppError, ok } from '../utils/response.js';
 
 const positiveId = z.coerce.number().int().positive('Must be a positive integer.');
 
+const opt = (schema) => z.preprocess((v) => (v === '' || v === null ? undefined : v), schema.optional());
+
 const listQuerySchema = z.object({
-  policyId: z.coerce.number().int().positive().optional(),
-  status: z.enum(['REQUESTED', 'APPROVED', 'REJECTED', 'CLOSED', 'FORECLOSED']).optional(),
-  page: z.coerce.number().int().positive().optional(),
-  limit: z.coerce.number().int().positive().max(100).optional(),
-  search: z.string().max(120).optional(),
+  policyId: opt(z.coerce.number().int().positive()),
+  status: opt(z.enum(['REQUESTED', 'APPROVED', 'REJECTED', 'CLOSED', 'FORECLOSED'])),
+  page: opt(z.coerce.number().int().positive()),
+  limit: opt(z.coerce.number().int().positive().max(100)),
+  search: opt(z.string().max(120)),
 });
 
 function parseOrThrow(schema, raw, fieldKey) {
