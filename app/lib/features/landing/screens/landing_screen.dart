@@ -111,7 +111,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
       setState(() {
         _quoteError = const ApiException(
           code: 'NO_PLANS',
-          message: 'No active public plans returned from /plans/public yet.',
+          message: 'No active public plans available yet.',
         );
       });
       return;
@@ -522,11 +522,11 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Live instant quote (POST /quotes/public)',
+                            'Live instant premium calculator',
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                           Text(
-                            'Calls the real backend calculation engine — zero fake client math.',
+                            'Real-time server calculation with complete rule breakdown.',
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ],
@@ -541,8 +541,8 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
                 error: (err, _) {
                   final apiErr = err is ApiException ? err : null;
                   final msg = apiErr?.isNotImplemented == true
-                      ? 'Insurance plans endpoint returned 501. Verify backend setup and retry.'
-                      : (apiErr?.message ?? 'Could not fetch /plans/public.');
+                      ? 'Plans service is temporarily unavailable. Verify backend setup and retry.'
+                      : (apiErr?.message ?? 'Could not load public plans.');
                   return _ApiStatusBanner(
                     title: 'Public plans unavailable',
                     message: msg,
@@ -909,6 +909,12 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
               );
             },
           ),
+          const SizedBox(height: 16),
+          const NbLifecycleFlowDiagram(
+            title: 'End-to-end policy lifecycle flowchart',
+            subtitle:
+                'Valid state transitions across collection, grace, paid-up, revival, loans, surrender, maturity, and claims.',
+          ),
         ],
       ),
     );
@@ -1065,7 +1071,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
             badge: 'Section 4 · Live Plans',
             badgeColor: NbColors.surface,
             title: 'Active insurance plans',
-            subtitle: 'Loaded directly from GET /api/v1/plans/public.',
+            subtitle: 'Synchronized directly with active underwriting plan limits.',
           ),
           const SizedBox(height: 14),
           plansAsync.when(
@@ -1477,24 +1483,24 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
             builder: (context, c) {
               final sideBySide = c.maxWidth >= 620;
               final laptopMock = _DevicePreviewFrame(
-                title: 'Web Portal (Next.js 16)',
-                badge: 'httpOnly Cookie',
+                title: 'Web Portal',
+                badge: 'Protected Session',
                 color: NbColors.sky,
                 icon: LucideIcons.laptop,
                 rows: const [
                   ('Policy Lifecycle', 'IN_FORCE'),
                   ('Claims Officer Queue', 'Surrender & Loans'),
-                  ('CSV Report Export', 'Formula-safe'),
+                  ('Audit Reports', 'Formula-safe export'),
                 ],
               );
               final phoneMock = _DevicePreviewFrame(
-                title: 'Mobile App (Flutter)',
-                badge: 'Bearer Token',
+                title: 'Mobile App',
+                badge: 'Encrypted Auth',
                 color: NbColors.peach,
                 icon: LucideIcons.smartphone,
                 rows: const [
                   ('Customer Cover', 'en_IN Tabular ₹'),
-                  ('Agent Quick Quote', 'POST /quotes'),
+                  ('Agent Quick Quote', 'Instant Calculator'),
                   ('Staff Guard', 'Web Portal Only'),
                 ],
               );
@@ -1543,7 +1549,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
     const faqs = [
       (
         'Can anyone create an account immediately from Register?',
-        'No. Per BRD Gap G1, Request Access sends a request to Admin (/accessRequests). No login exists until Admin approves it and issues credentials.',
+        'No. Request Access submits a review request to Admin. No login exists until Admin approves it and provisions credentials.',
       ),
       (
         'What happens if a renewal premium is paid late during grace?',

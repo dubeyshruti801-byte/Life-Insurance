@@ -6,6 +6,7 @@ import '../../../core/theme/nb_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/launcher_helper.dart';
 import '../../../shared/widgets/nb_widgets.dart';
+import '../../payments/widgets/receipt_detail_sheet.dart';
 import '../data/policy_models.dart';
 import '../data/policy_repository.dart';
 
@@ -78,6 +79,11 @@ class _PolicyReceiptsScreenState extends ConsumerState<PolicyReceiptsScreen> {
                                     (r) => Padding(
                                       padding: const EdgeInsets.only(bottom: 12),
                                       child: NbCard(
+                                        onTap: () => showReceiptDetailSheet(
+                                          context,
+                                          receiptId: r.id,
+                                          fallback: r,
+                                        ),
                                         child: Column(
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
@@ -129,18 +135,41 @@ class _PolicyReceiptsScreenState extends ConsumerState<PolicyReceiptsScreen> {
                                                     .bodySmall,
                                               ),
                                             const SizedBox(height: 10),
-                                            NbButton(
-                                              label: 'Share receipt',
-                                              icon: LucideIcons.share2,
-                                              compact: true,
-                                              variant:
-                                                  NbButtonVariant.secondary,
-                                              onPressed: () =>
-                                                  LauncherHelper.shareTextReceipt(
-                                                context,
-                                                title: r.receiptNumber,
-                                                text: r.toShareText(),
-                                              ),
+                                            Row(
+                                              children: [
+                                                Expanded(
+                                                  child: NbButton(
+                                                    label: 'View details',
+                                                    icon: LucideIcons.fileText,
+                                                    compact: true,
+                                                    variant: NbButtonVariant
+                                                        .primary,
+                                                    onPressed: () =>
+                                                        showReceiptDetailSheet(
+                                                      context,
+                                                      receiptId: r.id,
+                                                      fallback: r,
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                  child: NbButton(
+                                                    label: 'Share receipt',
+                                                    icon: LucideIcons.share2,
+                                                    compact: true,
+                                                    variant: NbButtonVariant
+                                                        .secondary,
+                                                    onPressed: () =>
+                                                        LauncherHelper
+                                                            .shareTextReceipt(
+                                                      context,
+                                                      title: r.receiptNumber,
+                                                      text: r.toShareText(),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
                                             ),
                                           ],
                                         ),

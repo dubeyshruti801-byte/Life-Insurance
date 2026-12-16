@@ -140,6 +140,39 @@ class _ProposalDetailScreenState extends ConsumerState<ProposalDetailScreen> {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(height: 12),
+              NbStepFlowDiagram(
+                title: 'Approval & issue pipeline',
+                cardColor: NbColors.creamAlt,
+                steps: [
+                  const NbFlowStep(
+                    title: '1. Submitted',
+                    subtitle: 'Agent filed',
+                    completed: true,
+                  ),
+                  NbFlowStep(
+                    title: isDeclined ? '2. Declined' : '2. Decision',
+                    subtitle: isDeclined
+                        ? 'Review note'
+                        : (isApproved ? 'Approved' : 'UW pending'),
+                    completed: isApproved && !isDeclined,
+                    active: !isApproved && !isDeclined,
+                    color: isDeclined ? NbColors.coral : NbColors.subtleSurface,
+                  ),
+                  NbFlowStep(
+                    title: '3. First Paid',
+                    subtitle: 'Cashier receipt',
+                    completed: s.hasFirstReceipt || isIssued,
+                    active: isApproved && !s.hasFirstReceipt && !isIssued,
+                  ),
+                  NbFlowStep(
+                    title: '4. Issued',
+                    subtitle: 'Policy active',
+                    completed: isIssued,
+                    active: isApproved && s.hasFirstReceipt && !isIssued,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
               _LifecycleRow(
                 label: '1. Proposal submitted',
                 done: true,

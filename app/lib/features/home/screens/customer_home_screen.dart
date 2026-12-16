@@ -24,6 +24,7 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
   List<PolicySummary> _policies = const [];
   List<LoanDetail> _loans = const [];
   List<DueInstallmentItem> _dues = const [];
+  int _dueCount = 0;
   bool _loading = true;
   ApiException? _error;
 
@@ -49,12 +50,14 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
         if (!e.isNotImplemented) rethrow;
       }
       List<DueInstallmentItem> dues = const [];
+      var dueCount = 0;
       try {
         final dueRes = await paymentRepo.listInstallments(
           status: 'DUE',
           limit: 20,
         );
         dues = dueRes.items;
+        dueCount = dueRes.total;
       } on ApiException catch (e) {
         if (!e.isNotImplemented) rethrow;
       }
@@ -63,6 +66,7 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
         _policies = polRes.items;
         _loans = loans;
         _dues = dues;
+        _dueCount = dueCount;
       });
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -188,6 +192,16 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
                   : context.go('/customer/payments'),
             ),
             NbStatCard(
+              label: 'Due instalments',
+              value: '$_dueCount',
+              icon: LucideIcons.receiptText,
+              accentColor: _dueCount > 0 ? NbColors.marigold : NbColors.sage,
+              subtitle: _dueCount > 0
+                  ? 'Tap to view due schedule'
+                  : 'All instalments settled',
+              onTap: () => context.go('/customer/payments'),
+            ),
+            NbStatCard(
               label: 'Loan outstanding',
               value: NbFormatters.inr(loanOutstanding),
               icon: LucideIcons.landmark,
@@ -200,6 +214,58 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
           ],
         ),
         const SizedBox(height: 16),
+        if (_policies.isNotEmpty) ...[
+          Builder(
+            builder: (context) {
+              double inForceCover = 0;
+              double paidUpCover = 0;
+              double lapsedCover = 0;
+              for (final p in _policies) {
+                final st = p.status.trim().toUpperCase();
+                final cover = p.paidUpSumAssured ?? p.sumAssured;
+                if (st == 'IN_FORCE') {
+                  inForceCover += cover;
+                } else if (st == 'PAID_UP') {
+                  paidUpCover += cover;
+                } else if (st == 'LAPSED') {
+                  lapsedCover += cover;
+                }
+              }
+              return NbDonutBreakdownCard(
+                title: 'Portfolio protection breakdown',
+                subtitle: 'Live cover by policy status & active loan balance',
+                centerLabel: 'Policies',
+                centerValue: '${_policies.length}',
+                emptyMessage: 'Cover chart updates as policies activate.',
+                items: [
+                  NbChartDatum(
+                    label: 'In-force cover',
+                    value: inForceCover,
+                    color: NbColors.mint,
+                  ),
+                  NbChartDatum(
+                    label: 'Paid-up cover',
+                    value: paidUpCover,
+                    color: NbColors.lilac,
+                  ),
+                  if (lapsedCover > 0)
+                    NbChartDatum(
+                      label: 'Lapsed cover',
+                      value: lapsedCover,
+                      color: NbColors.coral,
+                    ),
+                  if (loanOutstanding > 0)
+                    NbChartDatum(
+                      label: 'Open loan balance',
+                      value: loanOutstanding,
+                      color: NbColors.marigold,
+                    ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 16),
+        ],
         NbAnimateEntry(
           index: 1,
           child: Text(

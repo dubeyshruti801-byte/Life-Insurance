@@ -67,6 +67,13 @@ class MoreScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 10),
               NbButton(
+                label: 'Receipts (FR-12/13)',
+                icon: LucideIcons.receiptText,
+                variant: NbButtonVariant.secondary,
+                onPressed: () => context.push('/receipts'),
+              ),
+              const SizedBox(height: 10),
+              NbButton(
                 label: 'Death claims (FR-20)',
                 icon: LucideIcons.fileWarning,
                 variant: NbButtonVariant.secondary,

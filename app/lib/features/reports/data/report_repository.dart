@@ -37,6 +37,22 @@ class ReportRepository {
           NbReportData.fromJson(Map<String, dynamic>.from(d as Map)),
     );
   }
+
+  Future<String> exportAgentReportCsv({
+    required String type,
+    String? from,
+    String? to,
+    int? planId,
+  }) {
+    return _api.getText(
+      '/reports/$type/export',
+      queryParameters: {
+        if (from != null && from.isNotEmpty) 'from': from,
+        if (to != null && to.isNotEmpty) 'to': to,
+        'planId': ?planId,
+      },
+    );
+  }
 }
 
 final reportRepositoryProvider = Provider<ReportRepository>((ref) {

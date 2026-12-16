@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -26,11 +27,13 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
   final _formKey = GlobalKey<FormState>();
   final _refCtrl = TextEditingController();
   List<PolicySummary> _policies = const [];
+  List<ScheduleInstallment> _dueSchedule = const [];
   int? _policyId;
   int _installmentCount = 1;
   String _paymentMethod = 'UPI';
 
   bool _loadingPolicies = true;
+  bool _loadingSchedule = false;
   bool _submitting = false;
   ApiException? _error;
   String? _submitError;
@@ -66,39 +69,94 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
           _policyId = _policies.first.id;
         }
       });
+      if (_policyId != null) {
+        await _loadDueSchedule(_policyId!);
+      }
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _error = e);
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = ApiException(code: 'LOAD_ERROR', message: e.toString());
+        _error = ApiException.fromError(
+          e,
+          fallback: 'Could not load eligible policies. Please try again.',
+        );
       });
     } finally {
       if (mounted) setState(() => _loadingPolicies = false);
     }
   }
 
+  Future<void> _loadDueSchedule(int policyId) async {
+    setState(() {
+      _loadingSchedule = true;
+      _dueSchedule = const [];
+    });
+    try {
+      final schedule =
+          await ref.read(policyRepositoryProvider).getSchedule(policyId);
+      if (!mounted || _policyId != policyId) return;
+      final due = schedule
+          .where((s) => s.status.toUpperCase() == 'DUE')
+          .toList()
+        ..sort((a, b) => a.installmentNumber.compareTo(b.installmentNumber));
+      setState(() {
+        _dueSchedule = due;
+        final active = _policies.firstWhere(
+          (p) => p.id == policyId,
+          orElse: () => _policies.first,
+        );
+        final cap = _maxCountFor(active);
+        if (_installmentCount > cap) _installmentCount = cap;
+      });
+    } catch (_) {
+      if (!mounted || _policyId != policyId) return;
+      setState(() => _dueSchedule = const []);
+    } finally {
+      if (mounted && _policyId == policyId) {
+        setState(() => _loadingSchedule = false);
+      }
+    }
+  }
+
   int _maxCountFor(PolicySummary policy) {
+    final int modeCap;
     switch (policy.paymentMode.toUpperCase()) {
       case 'MONTHLY':
-        return 12;
+        modeCap = 12;
+        break;
       case 'QUARTERLY':
-        return 4;
+        modeCap = 4;
+        break;
       case 'HALF_YEARLY':
-        return 2;
+        modeCap = 2;
+        break;
       default:
-        return 2;
+        modeCap = 2;
+        break;
     }
+    if (_dueSchedule.isNotEmpty) {
+      return math.max(1, math.min(modeCap, _dueSchedule.length));
+    }
+    return modeCap;
+  }
+
+  double _computedAmount(PolicySummary policy, int count) {
+    if (_dueSchedule.isNotEmpty) {
+      final sum = _dueSchedule
+          .take(count)
+          .fold<double>(0, (s, item) => s + item.amount);
+      return double.parse(sum.toStringAsFixed(2));
+    }
+    return double.parse((policy.installmentAmount * count).toStringAsFixed(2));
   }
 
   Future<void> _submit(PolicySummary policy) async {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
 
-    final amount = double.parse(
-      (policy.installmentAmount * _installmentCount).toStringAsFixed(2),
-    );
+    final amount = _computedAmount(policy, _installmentCount);
 
     setState(() {
       _submitting = true;
@@ -224,7 +282,8 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
     );
     final maxCount = _maxCountFor(activePolicy);
     if (_installmentCount > maxCount) _installmentCount = maxCount;
-    final totalAmount = activePolicy.installmentAmount * _installmentCount;
+    final selectedDue = _dueSchedule.take(_installmentCount).toList();
+    final totalAmount = _computedAmount(activePolicy, _installmentCount);
 
     return NbCard(
       child: Form(
@@ -250,11 +309,12 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                   )
                   .toList(),
               onChanged: (v) {
-                if (v != null) {
+                if (v != null && v != _policyId) {
                   setState(() {
                     _policyId = v;
                     _installmentCount = 1;
                   });
+                  _loadDueSchedule(v);
                 }
               },
             ),
@@ -281,9 +341,11 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                 Expanded(
                   child: Center(
                     child: Text(
-                      '$_installmentCount × ${NbFormatters.inr(activePolicy.installmentAmount)}',
+                      selectedDue.isNotEmpty
+                          ? '$_installmentCount of ${_dueSchedule.length} due instalments'
+                          : '$_installmentCount × ${NbFormatters.inr(activePolicy.installmentAmount)}',
                       style: nbTabularStyle(
-                        fontSize: 16,
+                        fontSize: 15,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -300,6 +362,27 @@ class _RecordPaymentScreenState extends ConsumerState<RecordPaymentScreen> {
                 ),
               ],
             ),
+            if (_loadingSchedule) ...[
+              const SizedBox(height: 10),
+              const LinearProgressIndicator(),
+            ] else if (selectedDue.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              NbBreakdown(
+                title: 'Instalments being settled',
+                subtitle: 'Oldest unpaid schedule rows allocated first',
+                initiallyExpanded: true,
+                steps: selectedDue
+                    .map(
+                      (s) => NbBreakdownStep(
+                        ruleCode: 'BR-07',
+                        label: 'Instalment #${s.installmentNumber}',
+                        detail: 'Due ${NbFormatters.dateLabel(s.dueDate)}',
+                        value: NbFormatters.inr(s.amount),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ],
             const SizedBox(height: 14),
             NbCard(
               color: NbColors.paper,

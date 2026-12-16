@@ -92,7 +92,10 @@ class _LoanScreenState extends ConsumerState<LoanScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = ApiException(code: 'LOAD_ERROR', message: e.toString());
+        _error = ApiException.fromError(
+          e,
+          fallback: 'Could not load policy loan details. Please try again.',
+        );
       });
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -143,6 +146,18 @@ class _LoanScreenState extends ConsumerState<LoanScreen> {
     if (amount == null || amount <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Enter a valid repayment amount')),
+      );
+      return;
+    }
+    if (_activeLoan != null &&
+        _activeLoan!.totalOutstanding > 0 &&
+        amount > _activeLoan!.totalOutstanding + 0.01) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Repayment cannot exceed outstanding balance (${NbFormatters.inr(_activeLoan!.totalOutstanding)})',
+          ),
+        ),
       );
       return;
     }
@@ -286,6 +301,64 @@ class _LoanScreenState extends ConsumerState<LoanScreen> {
                                     ),
                                   ],
                                 ),
+                              ),
+                              if (_eligibility!.maxLoan > 0) ...[
+                                const SizedBox(height: 12),
+                                NbDonutBreakdownCard(
+                                  title: 'Loan ceiling & utilization (80% of SV)',
+                                  subtitle: 'Maximum eligible borrowing vs current outstanding balance',
+                                  centerLabel: 'Max Loan',
+                                  centerValue: NbFormatters.inrCompact(
+                                    _eligibility!.maxLoan.round(),
+                                  ),
+                                  items: [
+                                    NbChartDatum(
+                                      label: 'Principal out.',
+                                      value: _activeLoan?.principalOutstanding ?? 0,
+                                      color: NbColors.coral,
+                                    ),
+                                    NbChartDatum(
+                                      label: 'Accrued interest',
+                                      value: _activeLoan?.accruedInterest ?? 0,
+                                      color: NbColors.marigold,
+                                    ),
+                                    NbChartDatum(
+                                      label: 'Available headroom',
+                                      value: (_eligibility!.maxLoan -
+                                              (_activeLoan?.totalOutstanding ?? 0))
+                                          .clamp(0.0, _eligibility!.maxLoan),
+                                      color: NbColors.mint,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                              const SizedBox(height: 12),
+                              const NbStepFlowDiagram(
+                                title: 'Interest-first loan repayment flow',
+                                subtitle: 'Every repayment clears daily accrued interest before reducing principal',
+                                cardColor: NbColors.creamAlt,
+                                steps: [
+                                  NbFlowStep(
+                                    title: '1. Approved',
+                                    subtitle: 'Disbursed to bank',
+                                    color: NbColors.sky,
+                                  ),
+                                  NbFlowStep(
+                                    title: '2. Accrues',
+                                    subtitle: '10% p.a. simple',
+                                    color: NbColors.lemon,
+                                  ),
+                                  NbFlowStep(
+                                    title: '3. Interest First',
+                                    subtitle: 'Settled from payment',
+                                    color: NbColors.marigold,
+                                  ),
+                                  NbFlowStep(
+                                    title: '4. Principal & Close',
+                                    subtitle: 'Closes at ₹0.00',
+                                    color: NbColors.mint,
+                                  ),
+                                ],
                               ),
                             ],
                             if (isCustomer &&

@@ -19,6 +19,7 @@ class PaymentRepository {
     String? status,
     int? planId,
     String? mode,
+    String search = '',
   }) {
     return _api.get<PagedResult<DueInstallmentItem>>(
       '/installments',
@@ -30,6 +31,7 @@ class PaymentRepository {
         if (status != null && status.isNotEmpty) 'status': status,
         'planId': ?planId,
         if (mode != null && mode.isNotEmpty) 'mode': mode,
+        if (search.trim().isNotEmpty) 'search': search.trim(),
       },
       parser: (d) {
         if (d is List) {
@@ -65,6 +67,9 @@ class PaymentRepository {
     int page = 1,
     int limit = 20,
     String search = '',
+    String? receiptType,
+    String? from,
+    String? to,
   }) {
     return _api.get<PagedResult<ReceiptItem>>(
       '/receipts',
@@ -72,6 +77,10 @@ class PaymentRepository {
         'page': page,
         'limit': limit,
         if (search.trim().isNotEmpty) 'search': search.trim(),
+        if (receiptType != null && receiptType.isNotEmpty)
+          'receiptType': receiptType,
+        if (from != null && from.isNotEmpty) 'from': from,
+        if (to != null && to.isNotEmpty) 'to': to,
       },
       parser: (d) {
         final map = Map<String, dynamic>.from(d as Map);
@@ -86,6 +95,14 @@ class PaymentRepository {
           limit: NbFormatters.toInt(map['limit'], fallback: limit),
         );
       },
+    );
+  }
+
+  Future<ReceiptDetail> getReceipt(int receiptId) {
+    return _api.get<ReceiptDetail>(
+      '/receipts/$receiptId',
+      parser: (d) =>
+          ReceiptDetail.fromJson(Map<String, dynamic>.from(d as Map)),
     );
   }
 

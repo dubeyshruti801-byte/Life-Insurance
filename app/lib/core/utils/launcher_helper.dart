@@ -99,6 +99,26 @@ abstract final class LauncherHelper {
     );
   }
 
+  static Future<void> shareCsvExport(
+    BuildContext context, {
+    required String filename,
+    required String csvContent,
+  }) async {
+    await Clipboard.setData(ClipboardData(text: csvContent));
+    if (!context.mounted) return;
+    final lineCount = csvContent
+        .trim()
+        .split('\n')
+        .where((l) => l.trim().isNotEmpty)
+        .length;
+    final rows = lineCount > 1 ? lineCount - 1 : 0;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('$filename CSV ($rows rows) copied to clipboard'),
+      ),
+    );
+  }
+
   static String? _sanitizeMobile(String? mobile) {
     if (mobile == null) return null;
     final digits = mobile.replaceAll(RegExp(r'[^0-9+]'), '');

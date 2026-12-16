@@ -47,7 +47,10 @@ class _MaturityScreenState extends ConsumerState<MaturityScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = ApiException(code: 'LOAD_ERROR', message: e.toString());
+        _error = ApiException.fromError(
+          e,
+          fallback: 'Could not load maturity calculation. Please try again.',
+        );
       });
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -157,60 +160,88 @@ class _MaturityScreenState extends ConsumerState<MaturityScreen> {
                               ),
                               const SizedBox(height: 12),
                               SizedBox(
-                                height: 190,
-                                child: BarChart(
-                                  BarChartData(
-                                    borderData: FlBorderData(show: false),
-                                    gridData: const FlGridData(show: true),
-                                    titlesData: FlTitlesData(
-                                      topTitles: const AxisTitles(
-                                        sideTitles:
-                                            SideTitles(showTitles: false),
-                                      ),
-                                      rightTitles: const AxisTitles(
-                                        sideTitles:
-                                            SideTitles(showTitles: false),
-                                      ),
-                                      leftTitles: const AxisTitles(
-                                        sideTitles:
-                                            SideTitles(showTitles: false),
-                                      ),
-                                      bottomTitles: AxisTitles(
-                                        sideTitles: SideTitles(
-                                          showTitles: true,
-                                          getTitlesWidget: (val, _) => Text(
-                                            'Y${val.toInt()}',
-                                            style: const TextStyle(
-                                              fontSize: 10,
-                                              fontWeight: FontWeight.w700,
+                                height: 196,
+                                child: LayoutBuilder(
+                                  builder: (context, chartConstraints) {
+                                    final years = _result!.years;
+                                    final minWidth = years.length > 10
+                                        ? years.length * 32.0
+                                        : chartConstraints.maxWidth;
+                                    final chartWidth =
+                                        minWidth > chartConstraints.maxWidth
+                                            ? minWidth
+                                            : chartConstraints.maxWidth;
+                                    final barW = years.length > 15 ? 14.0 : 18.0;
+                                    return SingleChildScrollView(
+                                      scrollDirection: Axis.horizontal,
+                                      child: SizedBox(
+                                        width: chartWidth,
+                                        height: 196,
+                                        child: BarChart(
+                                          BarChartData(
+                                            borderData: FlBorderData(show: false),
+                                            gridData: const FlGridData(show: true),
+                                            titlesData: FlTitlesData(
+                                              topTitles: const AxisTitles(
+                                                sideTitles: SideTitles(
+                                                  showTitles: false,
+                                                ),
+                                              ),
+                                              rightTitles: const AxisTitles(
+                                                sideTitles: SideTitles(
+                                                  showTitles: false,
+                                                ),
+                                              ),
+                                              leftTitles: const AxisTitles(
+                                                sideTitles: SideTitles(
+                                                  showTitles: false,
+                                                ),
+                                              ),
+                                              bottomTitles: AxisTitles(
+                                                sideTitles: SideTitles(
+                                                  showTitles: true,
+                                                  reservedSize: 24,
+                                                  getTitlesWidget: (val, _) =>
+                                                      Text(
+                                                    'Y${val.toInt()}',
+                                                    style: const TextStyle(
+                                                      fontSize: 10,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
                                             ),
+                                            barGroups: years
+                                                .map(
+                                                  (y) => BarChartGroupData(
+                                                    x: y.year,
+                                                    barRods: [
+                                                      BarChartRodData(
+                                                        toY: y.bonus,
+                                                        width: barW,
+                                                        color: y.paidOnTime
+                                                            ? NbColors.cobalt
+                                                            : NbColors.coral,
+                                                        borderSide:
+                                                            const BorderSide(
+                                                          color: NbColors.ink,
+                                                          width: 1.5,
+                                                        ),
+                                                        borderRadius:
+                                                            BorderRadius
+                                                                .circular(4),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                )
+                                                .toList(),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                    barGroups: _result!.years
-                                        .map(
-                                          (y) => BarChartGroupData(
-                                            x: y.year,
-                                            barRods: [
-                                              BarChartRodData(
-                                                toY: y.bonus,
-                                                width: 12,
-                                                color: y.paidOnTime
-                                                    ? NbColors.cobalt
-                                                    : NbColors.coral,
-                                                borderSide: const BorderSide(
-                                                  color: NbColors.ink,
-                                                  width: 1.5,
-                                                ),
-                                                borderRadius:
-                                                    BorderRadius.circular(4),
-                                              ),
-                                            ],
-                                          ),
-                                        )
-                                        .toList(),
-                                  ),
+                                    );
+                                  },
                                 ),
                               ),
                             ],

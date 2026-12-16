@@ -115,7 +115,10 @@ class _QuoteScreenState extends ConsumerState<QuoteScreen> {
           child: plansAsync.when(
             loading: () => const NbSkeleton(count: 3, height: 100),
             error: (err, _) => NbErrorState(
-              message: err.toString(),
+              message: ApiException.userMessage(
+                err,
+                fallback: 'Could not load insurance plans. Please try again.',
+              ),
               isOffline: err is ApiException && err.isOffline,
               onRetry: () => ref.invalidate(
                 widget.isPublic ? publicPlansProvider : plansProvider,
