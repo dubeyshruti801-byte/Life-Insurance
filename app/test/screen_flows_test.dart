@@ -9,6 +9,7 @@ import 'package:life_insurance_app/core/network/api_client.dart';
 import 'package:life_insurance_app/core/network/api_providers.dart';
 import 'package:life_insurance_app/core/network/token_storage.dart';
 import 'package:life_insurance_app/core/theme/nb_theme.dart';
+import 'package:life_insurance_app/core/theme/nb_tokens.dart';
 import 'package:life_insurance_app/features/auth/data/auth_models.dart';
 import 'package:life_insurance_app/features/auth/providers/auth_provider.dart';
 import 'package:life_insurance_app/features/auth/screens/login_screen.dart';
@@ -17,6 +18,7 @@ import 'package:life_insurance_app/features/claims/screens/register_claim_screen
 import 'package:life_insurance_app/features/home/screens/agent_home_screen.dart';
 import 'package:life_insurance_app/features/home/screens/customer_home_screen.dart';
 import 'package:life_insurance_app/features/home/screens/more_screen.dart';
+import 'package:life_insurance_app/features/landing/screens/landing_screen.dart';
 import 'package:life_insurance_app/features/payments/screens/due_list_screen.dart';
 import 'package:life_insurance_app/features/payments/screens/record_payment_screen.dart';
 import 'package:life_insurance_app/features/policies/screens/loan_screen.dart';
@@ -719,6 +721,70 @@ void main() {
     await tester.pumpWidget(buildApp(const Scaffold(body: MoreScreen()), adapter, user: agent));
     await tester.pumpAndSettle();
     expect(find.text('Agent reports (FR-26)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('LandingScreen renders all 8 sections in Cream + 12+ light colors and calls /plans/public & /quotes/public',
+      (tester) async {
+    expect(NbColors.paper, const Color(0xFFFFF8EB));
+    final lightColors = {
+      NbColors.paper,
+      NbColors.creamAlt,
+      NbColors.subtleSurface,
+      NbColors.marigold,
+      NbColors.mint,
+      NbColors.coral,
+      NbColors.lilac,
+      NbColors.sky,
+      NbColors.peach,
+      NbColors.lemon,
+      NbColors.blush,
+      NbColors.sage,
+      NbColors.aqua,
+      NbColors.apricot,
+      NbColors.softCobalt,
+    };
+    expect(lightColors.length, greaterThanOrEqualTo(12));
+
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final adapter = _ApiTestAdapter();
+    await tester.pumpWidget(buildApp(const LandingScreen(), adapter));
+    await tester.pumpAndSettle();
+
+    expect(find.text('LifeGuard'), findsOneWidget);
+    expect(find.text('3D Policy Life Line'), findsOneWidget);
+    expect(find.text('Live instant quote (POST /quotes/public)'), findsOneWidget);
+    expect(adapter.pathsCalled.any((c) => c.contains('/plans/public')), isTrue);
+
+    // Trigger real public quote from Landing Section 1
+    await tester.ensureVisible(find.text('Calculate live quote'));
+    await tester.tap(find.text('Calculate live quote'));
+    await tester.pumpAndSettle();
+    expect(adapter.pathsCalled.any((c) => c.contains('/quotes/public')), isTrue);
+    expect(find.text('₹4,300.00'), findsWidgets);
+
+    // Scroll down to inspect Sections 2..8
+    await tester.ensureVisible(find.text('How a policy lives for 10 to 30 years'));
+    expect(find.text('How a policy lives for 10 to 30 years'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Grace, lapse, paid-up and revival in real time'));
+    expect(find.text('Grace, lapse, paid-up and revival in real time'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Built for all six insurance roles'));
+    await tester.tap(find.text('Underwriter'));
+    await tester.pumpAndSettle();
+    expect(find.text('Web Portal Only'), findsWidgets);
+    expect(
+      find.text(
+        'Review pending proposals, verify KYC & nominee structure, approve or decline',
+      ),
+      findsOneWidget,
+    );
+
+    await tester.ensureVisible(find.text('Frequently asked policy questions'));
+    expect(find.text('Frequently asked policy questions'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

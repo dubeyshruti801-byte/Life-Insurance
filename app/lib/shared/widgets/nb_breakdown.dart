@@ -153,11 +153,14 @@ class _NbBreakdownState extends State<NbBreakdown> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        Text(
-                          step.value,
-                          style: nbTabularStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
+                        Flexible(
+                          child: Text(
+                            step.value,
+                            textAlign: TextAlign.right,
+                            style: nbTabularStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
                       ],

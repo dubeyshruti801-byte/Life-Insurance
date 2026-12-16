@@ -107,7 +107,7 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         NbCard(
-          color: NbColors.marigold,
+          color: NbColors.peach,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -139,7 +139,7 @@ class _CustomerHomeScreenState extends ConsumerState<CustomerHomeScreen> {
                   ? NbFormatters.inr(earliestDue.amount)
                   : 'None',
               icon: LucideIcons.calendarClock,
-              accentColor: NbColors.surface,
+              accentColor: NbColors.sky,
               subtitle: earliestDue != null
                   ? NbFormatters.dateLabel(earliestDue.dueDate)
                   : 'All paid up to date',
