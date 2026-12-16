@@ -10,12 +10,10 @@ test('GET /api/v1/health returns 200', async () => {
   assert.equal(res.body.data.status, 'ok');
 });
 
-test('Public stubs return 501', async () => {
-  const plans = await request(app).get('/api/v1/plans/public');
-  assert.equal(plans.status, 501);
-
+test('Public routes are mounted and validate input', async () => {
   const quotes = await request(app).post('/api/v1/quotes/public').send({});
-  assert.equal(quotes.status, 501);
+  assert.equal(quotes.status, 400);
+  assert.equal(quotes.body.error.code, 'VALIDATION_ERROR');
 });
 
 test('Protected routes require authentication (401)', async () => {

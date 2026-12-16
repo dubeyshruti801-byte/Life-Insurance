@@ -1,9 +1,106 @@
-import { Card } from '@/components/ui';
+'use client';
+import { useState } from 'react';
+import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
+import { FileText, IndianRupee, AlertCircle, ShieldAlert, Skull, Landmark } from 'lucide-react';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { apiFetch } from '@/lib/apiClient';
+import { formatINR } from '@/lib/format';
+import { Button, Card, Skeleton, StatCard, TextField } from '@/components/ui';
 
-export default function Page() {
+export default function AdminHomePage() {
+  const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['dashboard', month],
+    queryFn: async () => {
+      try {
+        return await apiFetch(`/dashboard?month=${month}`, { skipAuthRedirect: true });
+      } catch {
+        return null;
+      }
+    },
+  });
+
+  const chartData = data
+    ? [
+        { name: 'Collected', amount: Number(data.premiumCollected || 0) },
+        { name: 'Loans Out', amount: Number(data.loanOutstanding || 0) },
+      ]
+    : [];
+
+  const countData = data
+    ? [
+        { name: 'Issued', count: Number(data.policiesIssued || 0) },
+        { name: 'Overdue', count: Number(data.installmentsOverdue || 0) },
+        { name: 'Lapsed', count: Number(data.policiesLapsed || 0) },
+        { name: 'Claims', count: Number(data.openClaims || 0) },
+      ]
+    : [];
+
   return (
-    <Card title="Admin Home" subtitle="Placeholder screen from Phase 0. Ready for feature implementation.">
-      <p className="text-sm text-black/75">This route is wired into the portal layout and navigation.</p>
-    </Card>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold">Admin Command Center</h1>
+          <p className="text-sm text-black/70">Manage plans, users, access requests, and the business date time machine.</p>
+        </div>
+        <div className="w-44">
+          <TextField label="Month" type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
+        </div>
+      </div>
+
+      {isLoading ? (
+        <Skeleton className="h-44" />
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <StatCard label="Policies Issued" value={data?.policiesIssued ?? 0} icon={FileText} tone="mint" href="/reports" />
+          <StatCard label="Premium Collected" value={data?.premiumCollected ?? 0} isMoney icon={IndianRupee} tone="cobalt" href="/reports" />
+          <StatCard label="Instalments Overdue" value={data?.installmentsOverdue ?? 0} icon={AlertCircle} tone="marigold" href="/installments" />
+          <StatCard label="Policies Lapsed" value={data?.policiesLapsed ?? 0} icon={ShieldAlert} tone="coral" href="/reports" />
+          <StatCard label="Open Claims" value={data?.openClaims ?? 0} icon={Skull} tone="lilac" href="/claims" />
+          <StatCard label="Loan Outstanding" value={data?.loanOutstanding ?? 0} isMoney icon={Landmark} href="/loans" />
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <Card title="Financial Snapshot">
+          <div className="h-60">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#00000022" />
+                <XAxis dataKey="name" />
+                <YAxis />
+                <Tooltip formatter={(v) => formatINR(v)} />
+                <Bar dataKey="amount" fill="#2B4EFF" stroke="#000" strokeWidth={2} radius={[8, 8, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+
+        <Card title="Operational Counts">
+          <div className="h-60">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={countData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#00000022" />
+                <XAxis dataKey="name" />
+                <YAxis />
+                <Tooltip />
+                <Bar dataKey="count" fill="#FFC229" stroke="#000" strokeWidth={2} radius={[8, 8, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+      </div>
+
+      <Card title="Quick Actions">
+        <div className="flex flex-wrap gap-3">
+          <Link href="/admin/plans"><Button>Manage Plans</Button></Link>
+          <Link href="/admin/users"><Button variant="secondary">Manage Users</Button></Link>
+          <Link href="/admin/accessRequests"><Button variant="accent">Review Access Requests</Button></Link>
+          <Link href="/admin/timeMachine"><Button variant="mint">Open Time Machine</Button></Link>
+        </div>
+      </Card>
+    </div>
   );
 }
