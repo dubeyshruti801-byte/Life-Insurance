@@ -27,6 +27,7 @@ if (fs.existsSync(envPath)) {
 }
 
 export const env = {
+  host: process.env.HOST || '0.0.0.0',
   port: Number(process.env.PORT || 4000),
   nodeEnv: process.env.NODE_ENV || 'development',
   demoMode: String(process.env.DEMO_MODE || 'false').toLowerCase() === 'true',

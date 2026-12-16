@@ -224,7 +224,14 @@ class _ClaimDetailSheet extends ConsumerWidget {
           return const NbSkeleton(count: 2);
         }
         if (snap.hasError) {
-          return NbErrorState(message: snap.error.toString());
+          return NbErrorState(
+            message: ApiException.userMessage(
+              snap.error ?? 'Unknown',
+              fallback: 'Could not load claim details. Please try again.',
+            ),
+            isOffline: snap.error is ApiException &&
+                (snap.error as ApiException).isOffline,
+          );
         }
         final c = snap.data!;
         return Column(

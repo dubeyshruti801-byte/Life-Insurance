@@ -233,7 +233,10 @@ class _NewProposalWizardScreenState
           error: (err, _) => Padding(
             padding: const EdgeInsets.all(16),
             child: NbErrorState(
-              message: err.toString(),
+              message: ApiException.userMessage(
+                err,
+                fallback: 'Could not load plans for proposal setup.',
+              ),
               isOffline: err is ApiException && err.isOffline,
               onRetry: () => ref.invalidate(plansProvider),
             ),

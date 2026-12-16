@@ -75,7 +75,10 @@ class _RevivalScreenState extends ConsumerState<RevivalScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = ApiException(code: 'LOAD_ERROR', message: e.toString());
+        _error = ApiException.fromError(
+          e,
+          fallback: 'Could not load revival quote. Please try again.',
+        );
       });
     } finally {
       if (mounted) setState(() => _loading = false);

@@ -175,6 +175,48 @@ class _PolicyDetailScreenState extends ConsumerState<PolicyDetailScreen> {
           ),
         ),
         const SizedBox(height: 14),
+        NbCard(
+          color: NbColors.surface,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Term progress',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${p.yearsPaid} / ${p.termYears} yrs',
+                    style: nbTabularStyle(fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: NbRadii.pillRadius,
+                child: LinearProgressIndicator(
+                  value: p.termYears > 0
+                      ? (p.yearsPaid / p.termYears).clamp(0.0, 1.0)
+                      : 0,
+                  minHeight: 12,
+                  backgroundColor: NbColors.paper,
+                  valueColor: const AlwaysStoppedAnimation<Color>(NbColors.mint),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        NbLifecycleFlowDiagram(
+          currentStatus: p.status,
+          subtitle: 'Current policy state inside the underwriting & benefit lifecycle.',
+        ),
+        const SizedBox(height: 14),
         Text(
           'Policy actions',
           style: Theme.of(context).textTheme.titleLarge,

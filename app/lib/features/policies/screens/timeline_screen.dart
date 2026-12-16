@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/theme/nb_tokens.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/nb_widgets.dart';
 import '../data/policy_repository.dart';
 
@@ -67,7 +69,33 @@ class _TimelineScreenState extends ConsumerState<TimelineScreen> {
                               message:
                                   'Status transitions for this policy will appear here.',
                             )
-                          : NbTimeline(items: _items)),
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                NbStepFlowDiagram(
+                                  title: 'Transition path',
+                                  cardColor: NbColors.creamAlt,
+                                  steps: _items
+                                      .asMap()
+                                      .entries
+                                      .map(
+                                        (e) => NbFlowStep(
+                                          title: NbFormatters.humanizeEnum(
+                                            e.value.toStatus,
+                                          ),
+                                          subtitle: NbFormatters.dateLabel(
+                                            e.value.businessDate,
+                                          ),
+                                          active: e.key == _items.length - 1,
+                                          completed: e.key < _items.length - 1,
+                                        ),
+                                      )
+                                      .toList(),
+                                ),
+                                const SizedBox(height: 14),
+                                NbTimeline(items: _items),
+                              ],
+                            )),
             ),
           ),
         ),

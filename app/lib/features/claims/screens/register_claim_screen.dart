@@ -76,7 +76,10 @@ class _RegisterClaimScreenState extends ConsumerState<RegisterClaimScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = ApiException(code: 'LOAD_ERROR', message: e.toString());
+        _error = ApiException.fromError(
+          e,
+          fallback: 'Could not load policy claim form. Please try again.',
+        );
       });
     } finally {
       if (mounted) setState(() => _loading = false);

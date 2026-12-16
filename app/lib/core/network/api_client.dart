@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:dio/dio.dart';
 import '../config/app_config.dart';
 import 'api_exception.dart';
@@ -59,6 +60,32 @@ class ApiClient {
       () => _dio.get<dynamic>(path, queryParameters: queryParameters),
       parser: parser,
     );
+  }
+
+  Future<String> getText(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
+    try {
+      final response = await _dio.get<String>(
+        path,
+        queryParameters: queryParameters,
+        options: Options(
+          responseType: ResponseType.plain,
+          headers: const {'Accept': 'text/csv, text/plain, */*'},
+        ),
+      );
+      return response.data ?? '';
+    } on ApiException {
+      rethrow;
+    } on DioException catch (e) {
+      throw _mapDioException(e);
+    } catch (e) {
+      throw ApiException.fromError(
+        e,
+        fallback: 'Could not download exported text. Please try again.',
+      );
+    }
   }
 
   Future<T> post<T>(
@@ -140,7 +167,15 @@ class ApiClient {
     }
 
     final status = e.response?.statusCode;
-    final data = e.response?.data;
+    var data = e.response?.data;
+    if (data is String && data.trimLeft().startsWith('{')) {
+      try {
+        final decoded = jsonDecode(data);
+        if (decoded is Map<String, dynamic>) {
+          data = decoded;
+        }
+      } catch (_) {}
+    }
     if (data is Map<String, dynamic>) {
       return _mapServerError(status, data);
     }

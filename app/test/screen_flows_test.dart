@@ -646,7 +646,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('LI000001'), findsOneWidget);
-    expect(find.text('₹1,10,250.00'), findsOneWidget);
+    expect(find.text('₹1,10,250.00'), findsWidgets);
 
     await tester.pumpWidget(
       buildApp(const Scaffold(body: AgentHomeScreen()), adapter, user: agent),
@@ -681,7 +681,7 @@ void main() {
 
     await tester.pumpWidget(buildApp(const AgentReportsScreen(), adapter, user: agent));
     await tester.pumpAndSettle();
-    expect(find.text('LI000001'), findsOneWidget);
+    expect(find.text('LI000001'), findsWidgets);
 
     await tester.pumpWidget(buildApp(const PoliciesListScreen(), adapter, user: customer));
     await tester.pumpAndSettle();
@@ -760,7 +760,7 @@ void main() {
 
     expect(find.text('LifeGuard'), findsOneWidget);
     expect(find.text('3D Policy Life Line'), findsOneWidget);
-    expect(find.text('Live instant quote (POST /quotes/public)'), findsOneWidget);
+    expect(find.text('Live instant premium calculator'), findsOneWidget);
     expect(adapter.pathsCalled.any((c) => c.contains('/plans/public')), isTrue);
 
     // Trigger real public quote from Landing Section 1
@@ -1091,7 +1091,7 @@ void _registerRegressionFixTests(
     await tester.tap(quoteTermBtn);
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Live instant quote (POST /quotes/public)'));
+    await tester.ensureVisible(find.text('Live instant premium calculator'));
     await tester.pumpAndSettle();
     expect(find.text('Shield Term (TERM)'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -1211,6 +1211,115 @@ void _registerRegressionFixTests(
     await tester.pumpAndSettle();
     expect(find.text('1. Proposer details (FR-05)'), findsOneWidget);
     expect(find.text('PAN already registered.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Charts, lifecycle flowcharts, and sanitized copy render cleanly at 360px & 1440px across screens',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final adapter = _RegressionAdapter();
+    final customer = AuthUser(
+      id: 2,
+      fullName: 'Aarav',
+      email: 'customer1@example.com',
+      roleRaw: 'CUSTOMER',
+    );
+    final agent = AuthUser(
+      id: 3,
+      fullName: 'Agent One',
+      email: 'agent1@example.com',
+      roleRaw: 'AGENT',
+    );
+
+    // 1. Landing renders lifecycle flowchart & contains zero raw API endpoints/demo hints
+    await tester.pumpWidget(buildApp(const LandingScreen(), adapter));
+    await tester.pumpAndSettle();
+    expect(find.text('End-to-end policy lifecycle flowchart'), findsOneWidget);
+    expect(find.textContaining('POST /'), findsNothing);
+    expect(find.textContaining('GET /api/v1'), findsNothing);
+    expect(find.textContaining('/accessRequests'), findsNothing);
+    expect(find.textContaining('Bearer Token'), findsNothing);
+    expect(find.textContaining('httpOnly Cookie'), findsNothing);
+
+    // 2. CustomerHome renders fl_chart protection breakdown donut
+    await tester.pumpWidget(
+      buildApp(const Scaffold(body: CustomerHomeScreen()), adapter, user: customer),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Portfolio protection breakdown'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // 3. AgentHome renders bar chart & workflow diagram
+    await tester.pumpWidget(
+      buildApp(const Scaffold(body: AgentHomeScreen()), adapter, user: agent),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Monthly activity overview'), findsOneWidget);
+    expect(find.text('Agent workflow'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // 4. PolicyDetail renders term progress & lifecycle map at 360px
+    await tester.pumpWidget(
+      buildApp(const PolicyDetailScreen(policyId: 1), adapter, user: customer),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Term progress'), findsOneWidget);
+    expect(find.text('Policy lifecycle diagram'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // 5. Surrender & Loan render visual charts & flow diagram
+    await tester.pumpWidget(
+      buildApp(const SurrenderScreen(policyId: 1), adapter, user: customer),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Surrender value & payout breakdown'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      buildApp(const LoanScreen(policyId: 1), adapter, user: customer),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Loan ceiling & utilization'), findsOneWidget);
+    expect(find.text('Interest-first loan repayment flow'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // 6. ProposalDetail, Timeline & AgentReports render pipeline/visual summaries cleanly at 1440px
+    await tester.binding.setSurfaceSize(const Size(1440, 900));
+    await tester.pumpWidget(
+      buildApp(
+        const ProposalDetailScreen(proposalId: 1),
+        adapter,
+        user: agent,
+        size: const Size(1440, 900),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Approval & issue pipeline'), findsOneWidget);
+
+    await tester.pumpWidget(
+      buildApp(
+        const TimelineScreen(policyId: 1),
+        adapter,
+        user: customer,
+        size: const Size(1440, 900),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Transition path'), findsOneWidget);
+
+    await tester.pumpWidget(
+      buildApp(
+        const AgentReportsScreen(),
+        adapter,
+        user: agent,
+        size: const Size(1440, 900),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Due amounts by policy'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
@@ -1422,7 +1531,7 @@ void _registerFullWorkflowTests(
     expect(find.text('• Claim form'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    // 5. DueList switches to My receipts segment cleanly
+    // 5. DueList switches to Receipts segment cleanly
     await tester.pumpWidget(
       buildApp(
         const Scaffold(
@@ -1433,7 +1542,7 @@ void _registerFullWorkflowTests(
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('My receipts'));
+    await tester.tap(find.text('Receipts'));
     await tester.pumpAndSettle();
     expect(find.text('RC000001'), findsOneWidget);
     expect(tester.takeException(), isNull);

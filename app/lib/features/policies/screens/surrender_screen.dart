@@ -74,7 +74,10 @@ class _SurrenderScreenState extends ConsumerState<SurrenderScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = ApiException(code: 'LOAD_ERROR', message: e.toString());
+        _error = ApiException.fromError(
+          e,
+          fallback: 'Could not load surrender details. Please try again.',
+        );
       });
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -159,6 +162,38 @@ class _SurrenderScreenState extends ConsumerState<SurrenderScreen> {
                                     ],
                                   ),
                                 ),
+                              ),
+                              const SizedBox(height: 12),
+                              NbBarComparisonCard(
+                                title: 'Surrender value & payout breakdown',
+                                subtitle: 'GSV vs SSV comparison net of open policy loan',
+                                bars: [
+                                  NbChartDatum(
+                                    label: 'GSV',
+                                    value: _value!.gsv,
+                                    color: NbColors.sky,
+                                  ),
+                                  NbChartDatum(
+                                    label: 'SSV',
+                                    value: _value!.ssv,
+                                    color: NbColors.lilac,
+                                  ),
+                                  NbChartDatum(
+                                    label: 'Gross SV',
+                                    value: _value!.surrenderValue,
+                                    color: NbColors.marigold,
+                                  ),
+                                  NbChartDatum(
+                                    label: 'Loan',
+                                    value: _value!.loanOutstanding,
+                                    color: NbColors.coral,
+                                  ),
+                                  NbChartDatum(
+                                    label: 'Net Pay',
+                                    value: _value!.netPayable,
+                                    color: NbColors.mint,
+                                  ),
+                                ],
                               ),
                               const SizedBox(height: 12),
                               NbAnimateEntry(

@@ -401,5 +401,15 @@ void main() {
       await storage.clearToken();
       expect(await storage.readToken(), isNull);
     });
+
+    test('ApiException sanitizes non-ApiException runtime objects cleanly', () {
+      final ex = ApiException.fromError(
+        Exception('DioConnectionError http://10.225.172.49:4000/secret'),
+        fallback: 'Unable to load dashboard.',
+      );
+      expect(ex.message, 'Unable to load dashboard.');
+      expect(ApiException.userMessage(StateError('raw internal')),
+          'Something went wrong. Please try again.');
+    });
   });
 }

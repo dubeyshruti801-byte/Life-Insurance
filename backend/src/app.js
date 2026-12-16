@@ -13,6 +13,9 @@ const allowedOrigins = String(env.corsOrigin || '')
   .map((origin) => origin.trim())
   .filter(Boolean);
 
+const DEV_ORIGIN_REGEX =
+  /^https?:\/\/(localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})(:\d+)?$/;
+
 app.use(helmet());
 app.use(
   cors({
@@ -20,8 +23,7 @@ app.use(
       if (!origin) return callback(null, true);
       if (
         allowedOrigins.includes(origin) ||
-        (env.nodeEnv !== 'production' &&
-          /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin))
+        (env.nodeEnv !== 'production' && DEV_ORIGIN_REGEX.test(origin))
       ) {
         return callback(null, true);
       }

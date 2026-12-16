@@ -220,7 +220,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/agent/dues',
-                builder: (_, _) => const DueListScreen(embedded: true),
+                builder: (_, _) => const DueListScreen(
+                  embedded: true,
+                  showReceiptsSegment: true,
+                ),
               ),
             ],
           ),
@@ -323,6 +326,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final id = int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
           return _nbPage(state, ProposalDetailScreen(proposalId: id));
         },
+      ),
+      GoRoute(
+        path: '/receipts',
+        pageBuilder: (_, state) => _nbPage(
+          state,
+          const DueListScreen(
+            showReceiptsSegment: true,
+            initialSegment: 1,
+          ),
+        ),
       ),
       GoRoute(
         path: '/receipts/new',
