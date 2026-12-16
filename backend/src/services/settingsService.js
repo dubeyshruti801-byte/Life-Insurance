@@ -11,7 +11,12 @@ export const settingsService = {
     const [rows] = await db.query('SELECT settingValue FROM settings WHERE settingKey = ? LIMIT 1', [key]);
     if (!rows.length) return null;
     const val = rows[0].settingValue;
-    return typeof val === 'string' ? JSON.parse(val) : val;
+    if (typeof val !== 'string') return val;
+    try {
+      return JSON.parse(val);
+    } catch {
+      return val;
+    }
   },
 
   async setSetting(key, value, conn = null) {
