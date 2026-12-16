@@ -66,6 +66,12 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         _error = e.message;
         _fields = e.fields;
       });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not update password right now. Please try again.';
+        _fields = const {};
+      });
     } finally {
       if (mounted) setState(() => _submitting = false);
     }

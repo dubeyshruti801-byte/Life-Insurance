@@ -48,11 +48,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
     try {
       await ref.read(authRepositoryProvider).submitAccessRequest(
-            fullName: _nameCtrl.text,
-            email: _emailCtrl.text,
-            mobile: _mobileCtrl.text,
+            fullName: _nameCtrl.text.trim(),
+            email: _emailCtrl.text.trim(),
+            mobile: _mobileCtrl.text.trim(),
             requestedRole: _requestedRole,
-            message: _messageCtrl.text,
+            message: _messageCtrl.text.trim(),
           );
       if (!mounted) return;
       setState(() => _submitted = true);
@@ -61,6 +61,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       setState(() {
         _error = e.message;
         _fields = e.fields;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not submit access request. Please try again.';
+        _fields = const {};
       });
     } finally {
       if (mounted) setState(() => _submitting = false);

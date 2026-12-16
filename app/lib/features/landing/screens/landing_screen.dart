@@ -131,7 +131,10 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
       return;
     }
 
+    final clampedTerm = _termYears.clamp(plan.minTerm, plan.maxTerm);
+
     setState(() {
+      _termYears = clampedTerm;
       _quoting = true;
       _quoteError = null;
       _quoteResult = null;
@@ -142,7 +145,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
             planId: plan.id,
             dateOfBirth: _dob,
             sumAssured: sa,
-            termYears: _termYears,
+            termYears: clampedTerm,
             paymentMode: _paymentMode,
             tobaccoUse: _tobaccoUse,
             isPublic: true,
@@ -152,6 +155,14 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _quoteError = e);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _quoteError = const ApiException(
+          code: 'QUOTE_ERROR',
+          message: 'Could not calculate live quote. Please try again.',
+        );
+      });
     } finally {
       if (mounted) setState(() => _quoting = false);
     }
@@ -563,7 +574,21 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
                             )
                             .toList(),
                         onChanged: (v) {
-                          if (v != null) setState(() => _selectedPlanId = v);
+                          if (v != null) {
+                            final nextPlan = loadedPlans.firstWhere(
+                              (p) => p.id == v,
+                              orElse: () => activePlan,
+                            );
+                            setState(() {
+                              _selectedPlanId = v;
+                              _termYears = _termYears.clamp(
+                                nextPlan.minTerm,
+                                nextPlan.maxTerm,
+                              );
+                              _quoteResult = null;
+                              _quoteError = null;
+                            });
+                          }
                         },
                       ),
                       const SizedBox(height: 12),
@@ -617,14 +642,16 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
                           ),
                         ],
                       ),
-                      Slider(
-                        value: clampedTerm.toDouble(),
-                        min: minTerm.toDouble(),
-                        max: maxTerm.toDouble(),
-                        divisions: (maxTerm - minTerm).clamp(1, 30),
-                        activeColor: NbColors.cobalt,
-                        onChanged: (v) => setState(() => _termYears = v.round()),
-                      ),
+                      if (maxTerm > minTerm)
+                        Slider(
+                          value: clampedTerm.toDouble(),
+                          min: minTerm.toDouble(),
+                          max: maxTerm.toDouble(),
+                          divisions: (maxTerm - minTerm).clamp(1, 30),
+                          activeColor: NbColors.cobalt,
+                          onChanged: (v) =>
+                              setState(() => _termYears = v.round()),
+                        ),
                       const SizedBox(height: 6),
                       Wrap(
                         spacing: 8,
@@ -1108,7 +1135,15 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
                                 icon: LucideIcons.arrowUp,
                                 compact: true,
                                 onPressed: () {
-                                  setState(() => _selectedPlanId = plan.id);
+                                  setState(() {
+                                    _selectedPlanId = plan.id;
+                                    _termYears = _termYears.clamp(
+                                      plan.minTerm,
+                                      plan.maxTerm,
+                                    );
+                                    _quoteResult = null;
+                                    _quoteError = null;
+                                  });
                                   _scrollToSection(_sec1Key);
                                 },
                               ),

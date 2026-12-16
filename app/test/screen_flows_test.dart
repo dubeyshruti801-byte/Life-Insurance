@@ -939,6 +939,280 @@ void main() {
   });
 
   _registerFullWorkflowTests(buildApp);
+  _registerRegressionFixTests(buildApp);
+}
+
+class _RegressionAdapter extends _ApiTestAdapter {
+  bool refuseQuote = false;
+  bool failProposalPan = false;
+  String quoteDobSeen = '';
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    final p = options.uri.path.replaceFirst('/api/v1', '');
+    if (p == '/plans/public' || p == '/plans') {
+      pathsCalled.add('${options.method} $p');
+      return _json({
+        'success': true,
+        'data': {
+          'items': [
+            {
+              'id': 1,
+              'code': 'END01',
+              'name': 'Secure Endowment',
+              'planType': 'ENDOWMENT',
+              'minEntryAge': 18,
+              'maxEntryAge': 55,
+              'minTerm': 10,
+              'maxTerm': 30,
+              'maxMaturityAge': 65,
+              'minSumAssured': 100000,
+              'maxSumAssured': 10000000,
+              'sumAssuredStep': 10000,
+              'bonusRatePer1000': 45,
+              'graceDays': 30,
+              'graceDaysMonthly': 15,
+              'isActive': true,
+            },
+            {
+              'id': 2,
+              'code': 'TRM01',
+              'name': 'Shield Term',
+              'planType': 'TERM',
+              'minEntryAge': 18,
+              'maxEntryAge': 50,
+              'minTerm': 5,
+              'maxTerm': 25,
+              'maxMaturityAge': 65,
+              'minSumAssured': 500000,
+              'maxSumAssured': 50000000,
+              'sumAssuredStep': 50000,
+              'bonusRatePer1000': 0,
+              'graceDays': 30,
+              'graceDaysMonthly': 15,
+              'isActive': true,
+            },
+          ],
+        },
+      });
+    }
+    if (p == '/quotes' || p == '/quotes/public') {
+      pathsCalled.add('${options.method} $p');
+      if (options.data is Map) {
+        quoteDobSeen = (options.data['dateOfBirth'] ?? '').toString();
+      }
+      if (refuseQuote) {
+        return _json({
+          'success': true,
+          'data': {
+            'ok': false,
+            'age': 58,
+            'errors': ['Entry age above 55'],
+          },
+        });
+      }
+      return super.fetch(options, requestStream, cancelFuture);
+    }
+    if (p == '/accessRequests' && options.method == 'POST') {
+      pathsCalled.add('POST /accessRequests');
+      return _json({
+        'success': true,
+        'data': {'id': 99, 'status': 'PENDING'},
+      }, 201);
+    }
+    if (p == '/proposals' && options.method == 'POST' && failProposalPan) {
+      pathsCalled.add('POST /proposals');
+      return _json({
+        'success': false,
+        'error': {
+          'code': 'DUPLICATE_PROPOSER',
+          'message': 'Mobile or PAN already belongs to another proposer.',
+          'fields': {'proposer.pan': 'PAN already registered.'},
+        },
+      }, 409);
+    }
+    return super.fetch(options, requestStream, cancelFuture);
+  }
+}
+
+void _registerRegressionFixTests(
+  Widget Function(Widget, _ApiTestAdapter, {AuthUser? user, Size size})
+      buildApp,
+) {
+  testWidgets(
+      'QuoteScreen displays AC-2 underwriting refusal card instead of ₹0.00 & hides agent proposal CTA',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final adapter = _RegressionAdapter()..refuseQuote = true;
+    final agent = AuthUser(
+      id: 3,
+      fullName: 'Agent One',
+      email: 'agent1@demo.in',
+      roleRaw: 'AGENT',
+    );
+
+    await tester.pumpWidget(
+      buildApp(const QuoteScreen(isPublic: false), adapter, user: agent),
+    );
+    await tester.pumpAndSettle();
+
+    final calcBtn = find.text('Calculate premium');
+    await tester.ensureVisible(calcBtn);
+    await tester.tap(calcBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Quote refused (underwriting limits)'), findsOneWidget);
+    expect(find.text('• Entry age above 55'), findsOneWidget);
+    expect(find.text('Quoted instalment'), findsNothing);
+    expect(find.text('Start proposal with this quote'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'NbSelect updates selected plan when Section 4 Quote Shield Term is tapped on LandingScreen',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final adapter = _RegressionAdapter();
+    await tester.pumpWidget(buildApp(const LandingScreen(), adapter));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Secure Endowment (ENDOWMENT)'), findsOneWidget);
+
+    final quoteTermBtn = find.text('Quote Shield Term');
+    await tester.ensureVisible(quoteTermBtn);
+    await tester.tap(quoteTermBtn);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Live instant quote (POST /quotes/public)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Shield Term (TERM)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'RegisterScreen submits POST /accessRequests and renders confirmation',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final adapter = _RegressionAdapter();
+    await tester.pumpWidget(buildApp(const RegisterScreen(), adapter));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField).at(0), 'Priya Nair');
+    await tester.enterText(find.byType(TextFormField).at(1), 'priya@demo.in');
+    await tester.enterText(find.byType(TextFormField).at(2), '9876543211');
+    final submitBtn = find.widgetWithText(NbButton, 'Submit access request');
+    await tester.ensureVisible(submitBtn);
+    await tester.tap(submitBtn);
+    await tester.pumpAndSettle();
+
+    expect(adapter.pathsCalled, contains('POST /accessRequests'));
+    expect(find.byType(NbTextField), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'NewProposalWizardScreen blocks Step 2 advance on refused quote & shows proposer.pan conflict error',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final adapter = _RegressionAdapter()
+      ..refuseQuote = true
+      ..failProposalPan = true;
+    final agent = AuthUser(
+      id: 3,
+      fullName: 'Agent One',
+      email: 'agent1@demo.in',
+      roleRaw: 'AGENT',
+    );
+
+    Future<void> scrollAndTap(Finder finder) async {
+      await tester.scrollUntilVisible(
+        finder,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> enterByLabel(String label, String text) async {
+      final field = find.descendant(
+        of: find.widgetWithText(NbTextField, label),
+        matching: find.byType(TextFormField),
+      );
+      await tester.scrollUntilVisible(
+        field,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(field, text);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.pumpWidget(
+      buildApp(
+        const NewProposalWizardScreen(
+          initialQuoteData: {
+            'dob': '1995-05-01',
+            'sumAssured': '1000000',
+            'termYears': 20,
+            'paymentMode': 'YEARLY',
+          },
+        ),
+        adapter,
+        user: agent,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await enterByLabel('Full name', 'Meera Rao');
+    await enterByLabel('Mobile (10 digits)', '9876540000');
+    await enterByLabel('PAN (e.g. ABCDE1234F)', 'ABCDE1234F');
+    await enterByLabel('Address', '22 Park St');
+    await enterByLabel('Occupation', 'Doctor');
+    await scrollAndTap(find.text('Next: Plan & Quote'));
+
+    expect(find.text('Quote refused by underwriting rules'), findsOneWidget);
+    expect(find.text('• Entry age above 55'), findsOneWidget);
+
+    await scrollAndTap(find.text('Next: Nominees'));
+    expect(find.text('2. Plan & live quote'), findsOneWidget);
+
+    // Clear quote refusal and complete submission to verify proposer.pan server error mapping
+    adapter.refuseQuote = false;
+    await scrollAndTap(find.text('Refresh quote'));
+    expect(find.text('Quote refused by underwriting rules'), findsNothing);
+
+    await scrollAndTap(find.text('Next: Nominees'));
+    await enterByLabel('Nominee full name', 'Surya Rao');
+    await enterByLabel('Share %', '100');
+    await scrollAndTap(find.text('Next: Review'));
+    await scrollAndTap(find.text('Submit proposal'));
+
+    expect(find.textContaining('PAN already registered.'), findsOneWidget);
+    final fixBtn = find.widgetWithText(NbButton, 'Fix proposer details');
+    await tester.ensureVisible(fixBtn);
+    await tester.tap(fixBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('1. Proposer details (FR-05)'), findsOneWidget);
+    expect(find.text('PAN already registered.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 class _NoListNextDueAdapter extends _ApiTestAdapter {

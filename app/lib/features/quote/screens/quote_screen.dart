@@ -86,6 +86,14 @@ class _QuoteScreenState extends ConsumerState<QuoteScreen> {
         _isOffline = e.isOffline;
         _fieldErrors = e.fields;
       });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _quote = null;
+        _errorMessage = 'Could not calculate quote. Please try again.';
+        _isOffline = false;
+        _fieldErrors = const {};
+      });
     } finally {
       if (mounted) setState(() => _calculating = false);
     }
@@ -164,9 +172,19 @@ class _QuoteScreenState extends ConsumerState<QuoteScreen> {
                                 .toList(),
                             onChanged: (v) {
                               if (v != null) {
+                                final nextPlan = plans.firstWhere(
+                                  (p) => p.id == v,
+                                  orElse: () => activePlan,
+                                );
                                 setState(() {
                                   _planId = v;
+                                  _termYears = _termYears.clamp(
+                                    nextPlan.minTerm.toDouble(),
+                                    nextPlan.maxTerm.toDouble(),
+                                  );
                                   _quote = null;
+                                  _errorMessage = null;
+                                  _fieldErrors = const {};
                                 });
                               }
                             },
@@ -217,16 +235,27 @@ class _QuoteScreenState extends ConsumerState<QuoteScreen> {
                               ),
                             ],
                           ),
-                          Slider(
-                            value: _termYears.clamp(minTerm, maxTerm),
-                            min: minTerm,
-                            max: maxTerm,
-                            divisions:
-                                (maxTerm - minTerm).round().clamp(1, 50).toInt(),
-                            activeColor: NbColors.cobalt,
-                            label: '${_termYears.round()} years',
-                            onChanged: (v) => setState(() => _termYears = v),
-                          ),
+                          if (maxTerm > minTerm)
+                            Slider(
+                              value: _termYears.clamp(minTerm, maxTerm),
+                              min: minTerm,
+                              max: maxTerm,
+                              divisions: (maxTerm - minTerm)
+                                  .round()
+                                  .clamp(1, 50)
+                                  .toInt(),
+                              activeColor: NbColors.cobalt,
+                              label: '${_termYears.round()} years',
+                              onChanged: (v) => setState(() => _termYears = v),
+                            )
+                          else
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Text(
+                                'Fixed ${minTerm.round()}-year plan term',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ),
                           const SizedBox(height: 8),
                           Text(
                             'Payment mode',
@@ -309,14 +338,12 @@ class _QuoteScreenState extends ConsumerState<QuoteScreen> {
                     NbAnimatedSwitch(
                       child: _quote == null
                           ? const SizedBox.shrink(key: ValueKey('no-quote'))
-                          : Column(
-                              key: ValueKey(
-                                'quote-${_quote!.installmentAmount}-${_quote!.annualPremium}',
-                              ),
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                NbCard(
-                                  color: NbColors.mint,
+                          : (_quote!.reasons.isNotEmpty
+                              ? NbCard(
+                                  key: ValueKey(
+                                    'quote-refused-${_quote!.reasons.join('|')}',
+                                  ),
+                                  color: NbColors.coral,
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
@@ -327,67 +354,129 @@ class _QuoteScreenState extends ConsumerState<QuoteScreen> {
                                         children: [
                                           Expanded(
                                             child: Text(
-                                              'Quoted instalment',
+                                              'Quote refused (underwriting limits)',
                                               style: Theme.of(context)
                                                   .textTheme
-                                                  .titleMedium,
+                                                  .titleLarge,
                                             ),
                                           ),
                                           const SizedBox(width: 8),
                                           NbChip(
-                                            status: 'IN_FORCE',
+                                            status: 'LAPSED',
                                             labelOverride: 'Age ${_quote!.age}',
                                             colorOverride: NbColors.surface,
                                           ),
                                         ],
                                       ),
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        NbFormatters.inr(
-                                            _quote!.installmentAmount),
-                                        style: nbHeroNumberStyle(fontSize: 32),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        'Annual premium: ${NbFormatters.inr(_quote!.annualPremium)} (${_quote!.installmentsPerYear}× / year)',
-                                        style: nbTabularStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      if (user != null && user.isAgent) ...[
-                                        const SizedBox(height: 14),
-                                        NbButton(
-                                          label:
-                                              'Start proposal with this quote',
-                                          icon: LucideIcons.filePlus,
-                                          variant: NbButtonVariant.primary,
-                                          onPressed: () => context.push(
-                                            '/proposals/new',
-                                            extra: {
-                                              'planId': activePlan.id,
-                                              'sumAssured':
-                                                  _sumAssuredCtrl.text.trim(),
-                                              'termYears': _termYears.round(),
-                                              'paymentMode': _paymentMode,
-                                              'dob': _dob,
-                                              'tobaccoUse': _tobaccoUse,
-                                            },
+                                      const SizedBox(height: 8),
+                                      for (final reason in _quote!.reasons)
+                                        Padding(
+                                          padding: const EdgeInsets.only(
+                                            bottom: 4,
+                                          ),
+                                          child: Text(
+                                            '• $reason',
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                            ),
                                           ),
                                         ),
-                                      ],
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        'Adjust date of birth, term, or sum assured to satisfy plan limits (BR-01 – BR-03).',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(color: NbColors.ink),
+                                      ),
                                     ],
                                   ),
-                                ),
-                                const SizedBox(height: 12),
-                                NbBreakdown(
-                                  title: 'Show your working',
-                                  subtitle: 'BR-01 to BR-04 calculation steps',
-                                  steps: _quote!.breakdownSteps,
-                                  initiallyExpanded: true,
-                                ),
-                              ],
-                            ),
+                                )
+                              : Column(
+                                  key: ValueKey(
+                                    'quote-${_quote!.installmentAmount}-${_quote!.annualPremium}',
+                                  ),
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    NbCard(
+                                      color: NbColors.mint,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                  'Quoted instalment',
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .titleMedium,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 8),
+                                              NbChip(
+                                                status: 'IN_FORCE',
+                                                labelOverride:
+                                                    'Age ${_quote!.age}',
+                                                colorOverride: NbColors.surface,
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 6),
+                                          Text(
+                                            NbFormatters.inr(
+                                                _quote!.installmentAmount),
+                                            style:
+                                                nbHeroNumberStyle(fontSize: 32),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            'Annual premium: ${NbFormatters.inr(_quote!.annualPremium)} (${_quote!.installmentsPerYear}× / year)',
+                                            style: nbTabularStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                          if (user != null && user.isAgent) ...[
+                                            const SizedBox(height: 14),
+                                            NbButton(
+                                              label:
+                                                  'Start proposal with this quote',
+                                              icon: LucideIcons.filePlus,
+                                              variant: NbButtonVariant.primary,
+                                              onPressed: () => context.push(
+                                                '/proposals/new',
+                                                extra: {
+                                                  'planId': activePlan.id,
+                                                  'sumAssured': _sumAssuredCtrl
+                                                      .text
+                                                      .trim(),
+                                                  'termYears':
+                                                      _termYears.round(),
+                                                  'paymentMode': _paymentMode,
+                                                  'dob': _dob,
+                                                  'tobaccoUse': _tobaccoUse,
+                                                },
+                                              ),
+                                            ),
+                                          ],
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                    NbBreakdown(
+                                      title: 'Show your working',
+                                      subtitle:
+                                          'BR-01 to BR-04 calculation steps',
+                                      steps: _quote!.breakdownSteps,
+                                      initiallyExpanded: true,
+                                    ),
+                                  ],
+                                )),
                     ),
                   ],
                 ),

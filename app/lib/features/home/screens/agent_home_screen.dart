@@ -44,6 +44,11 @@ class _AgentHomeScreenState extends ConsumerState<AgentHomeScreen> {
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _error = e);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = ApiException(code: 'LOAD_ERROR', message: e.toString());
+      });
     } finally {
       if (mounted) setState(() => _loading = false);
     }

@@ -112,6 +112,9 @@ class _DueListScreenState extends ConsumerState<DueListScreen> {
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _error = e);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = ApiException(code: 'LOAD_ERROR', message: e.toString()));
     } finally {
       if (mounted) {
         setState(() {

@@ -72,6 +72,11 @@ class _RevivalScreenState extends ConsumerState<RevivalScreen> {
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _error = e);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = ApiException(code: 'LOAD_ERROR', message: e.toString());
+      });
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -108,6 +113,11 @@ class _RevivalScreenState extends ConsumerState<RevivalScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.message)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not submit revival request. Please retry.')),
       );
     } finally {
       if (mounted) setState(() => _submitting = false);

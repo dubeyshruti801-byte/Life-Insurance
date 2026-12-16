@@ -89,6 +89,11 @@ class _LoanScreenState extends ConsumerState<LoanScreen> {
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _error = e);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = ApiException(code: 'LOAD_ERROR', message: e.toString());
+      });
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -119,6 +124,13 @@ class _LoanScreenState extends ConsumerState<LoanScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.message)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not submit loan request. Please retry.'),
+        ),
       );
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -160,6 +172,13 @@ class _LoanScreenState extends ConsumerState<LoanScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(e.message)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not record loan repayment. Please retry.'),
+        ),
       );
     } finally {
       if (mounted) setState(() => _submitting = false);

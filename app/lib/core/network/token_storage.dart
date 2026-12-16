@@ -1,10 +1,14 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Persists the Bearer session token in native Keystore/Keychain via
-/// `flutter_secure_storage` v11+ (no deprecated `encryptedSharedPreferences`).
+/// `flutter_secure_storage` v11+ with an automatic in-memory fallback when
+/// Web Crypto / platform keystore is unavailable (e.g. HTTP LAN IP on Web).
 class TokenStorage {
   static const _tokenKey = 'li_auth_bearer_token';
   static const _onboardingKey = 'li_onboarding_seen';
+
+  static String? _memToken;
+  static bool _memSeenOnboarding = false;
 
   final FlutterSecureStorage _storage;
 
@@ -22,18 +26,55 @@ class TokenStorage {
               ),
             );
 
-  Future<String?> readToken() => _storage.read(key: _tokenKey);
-
-  Future<void> saveToken(String token) =>
-      _storage.write(key: _tokenKey, value: token);
-
-  Future<void> clearToken() => _storage.delete(key: _tokenKey);
-
-  Future<bool> hasSeenOnboarding() async {
-    final val = await _storage.read(key: _onboardingKey);
-    return val == 'true';
+  Future<String?> readToken() async {
+    try {
+      final stored = await _storage.read(key: _tokenKey);
+      if (stored != null && stored.isNotEmpty) {
+        _memToken = stored;
+      }
+      return stored ?? _memToken;
+    } catch (_) {
+      return _memToken;
+    }
   }
 
-  Future<void> markOnboardingSeen() =>
-      _storage.write(key: _onboardingKey, value: 'true');
+  Future<void> saveToken(String token) async {
+    _memToken = token;
+    try {
+      await _storage.write(key: _tokenKey, value: token);
+    } catch (_) {
+      // Fallback to in-memory token when secure storage/crypto is unavailable.
+    }
+  }
+
+  Future<void> clearToken() async {
+    _memToken = null;
+    try {
+      await _storage.delete(key: _tokenKey);
+    } catch (_) {
+      // In-memory token already cleared above.
+    }
+  }
+
+  Future<bool> hasSeenOnboarding() async {
+    try {
+      final val = await _storage.read(key: _onboardingKey);
+      if (val == 'true') {
+        _memSeenOnboarding = true;
+        return true;
+      }
+      return _memSeenOnboarding;
+    } catch (_) {
+      return _memSeenOnboarding;
+    }
+  }
+
+  Future<void> markOnboardingSeen() async {
+    _memSeenOnboarding = true;
+    try {
+      await _storage.write(key: _onboardingKey, value: 'true');
+    } catch (_) {
+      // Fallback to in-memory onboarding flag.
+    }
+  }
 }

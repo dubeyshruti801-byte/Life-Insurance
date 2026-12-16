@@ -321,7 +321,11 @@ class _CustomersProposalsScreenState
                       ],
                     ),
                     const SizedBox(height: 6),
-                    Text('Mobile: ${c.mobile} · PAN: ${NbFormatters.maskPan(c.pan)}'),
+                    Text(
+                      c.pan.trim().isNotEmpty
+                          ? 'Mobile: ${c.mobile} · PAN: ${NbFormatters.maskPan(c.pan)}'
+                          : 'Mobile: ${c.mobile}',
+                    ),
                     Text(
                       'DOB: ${NbFormatters.dateLabel(c.dateOfBirth)} · ${c.occupation}',
                       style: Theme.of(context).textTheme.bodySmall,
