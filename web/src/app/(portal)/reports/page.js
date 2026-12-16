@@ -120,12 +120,31 @@ function ReportsInner() {
             action={error?.status !== 501 ? <Button size="sm" variant="secondary" onClick={() => refetch()}>Retry</Button> : undefined}
           />
         ) : (
-          <DataTable
-            columns={data.columns || []}
-            rows={data.rows || []}
-            totals={data.totals || null}
-            onExport={exportCsv}
-          />
+          <div className="space-y-4">
+            {data?.totals && (
+              <div className="flex flex-wrap gap-2 text-xs font-bold">
+                <span className="rounded-full nb-border bg-[#EEF3FF] px-3 py-1">
+                  Records: {data.totals.count ?? (data.rows || []).length}
+                </span>
+                {typeof data.totals.lapsedCount === 'number' && (
+                  <span className="rounded-full nb-border bg-[#FF5C5C]/25 px-3 py-1">
+                    Lapsed: {data.totals.lapsedCount}
+                  </span>
+                )}
+                {typeof data.totals.revivedCount === 'number' && (
+                  <span className="rounded-full nb-border bg-[#2EE6A6]/35 px-3 py-1">
+                    Revived: {data.totals.revivedCount}
+                  </span>
+                )}
+              </div>
+            )}
+            <DataTable
+              columns={data.columns || []}
+              rows={data.rows || []}
+              totals={data.totals || null}
+              onExport={exportCsv}
+            />
+          </div>
         )}
       </Card>
     </div>

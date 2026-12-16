@@ -48,7 +48,9 @@ export default function PolicyRevivalPage() {
       }),
     onSuccess: () => {
       push('Revival request submitted to Underwriter.', 'mint');
-      queryClient.invalidateQueries({ queryKey: ['revivals'] });
+      for (const key of [['revivals'], ['uw'], ['policies'], ['customer'], ['dashboard']]) {
+        queryClient.invalidateQueries({ queryKey: key });
+      }
     },
     onError: (err) => setFormErr(err.message || 'Could not submit revival request.'),
   });
