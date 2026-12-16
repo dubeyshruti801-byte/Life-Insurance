@@ -85,8 +85,10 @@ class _ProposalDetailScreenState extends ConsumerState<ProposalDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        NbCard(
-          color: NbColors.surface,
+        NbAnimateEntry(
+          index: 0,
+          child: NbCard(
+            color: NbColors.surface,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -125,9 +127,12 @@ class _ProposalDetailScreenState extends ConsumerState<ProposalDetailScreen> {
             ],
           ),
         ),
+        ),
         const SizedBox(height: 14),
-        NbCard(
-          child: Column(
+        NbAnimateEntry(
+          index: 1,
+          child: NbCard(
+            child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
@@ -165,26 +170,32 @@ class _ProposalDetailScreenState extends ConsumerState<ProposalDetailScreen> {
             ],
           ),
         ),
+        ),
         const SizedBox(height: 14),
         if (detail.proposer != null)
-          NbCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Proposer',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 8),
-                Text('Name: ${detail.proposer!.fullName}'),
-                Text('Mobile: ${detail.proposer!.mobile}'),
-                Text('PAN: ${NbFormatters.maskPan(detail.proposer!.pan)}'),
-                Text('Occupation: ${detail.proposer!.occupation}'),
-              ],
+          NbAnimateEntry(
+            index: 2,
+            child: NbCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Proposer',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  Text('Name: ${detail.proposer!.fullName}'),
+                  Text('Mobile: ${detail.proposer!.mobile}'),
+                  Text('PAN: ${NbFormatters.maskPan(detail.proposer!.pan)}'),
+                  Text('Occupation: ${detail.proposer!.occupation}'),
+                ],
+              ),
             ),
           ),
         const SizedBox(height: 14),
-        NbCard(
+        NbAnimateEntry(
+          index: 3,
+          child: NbCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -230,6 +241,7 @@ class _ProposalDetailScreenState extends ConsumerState<ProposalDetailScreen> {
                 ),
             ],
           ),
+        ),
         ),
       ],
     );
