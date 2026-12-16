@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
-import { quoteController } from '../controllers/quoteController.js';
+import { quoteController, quoteSchema } from '../controllers/quoteController.js';
 import { requireAuth } from '../middleware/authMiddleware.js';
+import { validate } from '../middleware/validateMiddleware.js';
 
 const router = Router();
 const publicQuoteLimiter = rateLimit({
@@ -11,7 +12,7 @@ const publicQuoteLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-router.post('/public', publicQuoteLimiter, quoteController.calculatePublic);
-router.post('/', requireAuth, quoteController.calculate);
+router.post('/public', publicQuoteLimiter, validate(quoteSchema), quoteController.calculatePublic);
+router.post('/', requireAuth, validate(quoteSchema), quoteController.calculate);
 
 export default router;

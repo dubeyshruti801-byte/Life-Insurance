@@ -93,4 +93,20 @@ export const authService = {
       await auditService.log(null, userId, 'LOGOUT', 'user', userId, {});
     }
   },
+
+  async changePassword(userId, { currentPassword, newPassword }) {
+    const [rows] = await pool.query('SELECT id, passwordHash FROM users WHERE id = ? LIMIT 1', [userId]);
+    if (!rows.length) {
+      throw new AppError(404, 'USER_NOT_FOUND', 'User not found.');
+    }
+    const match = await bcrypt.compare(currentPassword, rows[0].passwordHash);
+    if (!match) {
+      throw new AppError(400, 'INVALID_PASSWORD', 'Current password is incorrect.', {
+        currentPassword: 'Current password is incorrect.',
+      });
+    }
+    const nextHash = await bcrypt.hash(newPassword, 12);
+    await pool.query('UPDATE users SET passwordHash = ? WHERE id = ?', [nextHash, userId]);
+    await auditService.log(null, userId, 'PASSWORD_CHANGED', 'user', userId, {});
+  },
 };

@@ -1,9 +1,114 @@
-import { Card } from '@/components/ui';
+'use client';
+import { Suspense, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import { apiFetch } from '@/lib/apiClient';
+import { usePortalUser } from '../layout';
+import { Card, DataTable, DateField, EmptyState, Select, Skeleton, Tabs } from '@/components/ui';
 
-export default function Page() {
+const REPORT_TYPES = [
+  { key: 'premiumDue', label: 'Premium Due' },
+  { key: 'collection', label: 'Collection' },
+  { key: 'lapsedRevived', label: 'Lapsed & Revived' },
+  { key: 'loanLedger', label: 'Loan Ledger' },
+  { key: 'claimsPaid', label: 'Claims Paid' },
+];
+
+function ReportsInner() {
+  const params = useSearchParams();
+  const { user } = usePortalUser();
+  const [type, setType] = useState(params.get('type') || 'premiumDue');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [planId, setPlanId] = useState('');
+  const [agentId, setAgentId] = useState('');
+
+  const qs = new URLSearchParams();
+  if (from) qs.set('from', from);
+  if (to) qs.set('to', to);
+  if (planId) qs.set('planId', planId);
+  if (agentId) qs.set('agentId', agentId);
+
+  const { data, isLoading, isError, error } = useQuery({
+    queryKey: ['reports', type, qs.toString()],
+    queryFn: () => apiFetch(`/reports/${type}?${qs.toString()}`),
+  });
+
+  const { data: plansData } = useQuery({
+    queryKey: ['plans', 'filter'],
+    queryFn: () => apiFetch('/plans'),
+  });
+
+  const isStaff = ['ADMIN', 'UNDERWRITER', 'CASHIER', 'CLAIMS_OFFICER'].includes(user?.role);
+  const { data: agentsData } = useQuery({
+    queryKey: ['users', 'agents'],
+    enabled: isStaff,
+    queryFn: () => apiFetch('/users/agents'),
+  });
+
+  const exportCsv = () => {
+    window.open(`/api/v1/reports/${type}/export?${qs.toString()}`, '_blank');
+  };
+
   return (
-    <Card title="Reports" subtitle="Placeholder screen from Phase 0. Ready for feature implementation.">
-      <p className="text-sm text-black/75">This route is wired into the portal layout and navigation.</p>
-    </Card>
+    <div className="space-y-6">
+      <div>
+        <h1 className="font-display text-2xl sm:text-3xl font-extrabold">Reports & Exports</h1>
+        <p className="text-sm text-black/70">Filterable operational reports with totals row and formula-safe CSV export.</p>
+      </div>
+
+      <Tabs items={REPORT_TYPES} activeKey={type} onChange={setType} />
+
+      <Card>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+          <DateField label="From" value={from} onChange={(e) => setFrom(e.target.value)} />
+          <DateField label="To" value={to} onChange={(e) => setTo(e.target.value)} />
+          <Select
+            label="Plan"
+            value={planId}
+            onChange={(e) => setPlanId(e.target.value)}
+            options={[
+              { value: '', label: 'All plans' },
+              ...((plansData?.items || []).map((p) => ({ value: String(p.id), label: p.name }))),
+            ]}
+          />
+          {isStaff && (
+            <Select
+              label="Agent"
+              value={agentId}
+              onChange={(e) => setAgentId(e.target.value)}
+              options={[
+                { value: '', label: 'All agents' },
+                ...((agentsData?.items || []).map((a) => ({ value: String(a.id), label: a.fullName }))),
+              ]}
+            />
+          )}
+        </div>
+
+        {isLoading ? (
+          <Skeleton className="h-56" />
+        ) : isError ? (
+          <EmptyState
+            title={error?.status === 501 ? 'Report API not available yet' : 'Could not load report'}
+            description={error?.message || 'Unable to load report.'}
+          />
+        ) : (
+          <DataTable
+            columns={data.columns || []}
+            rows={data.rows || []}
+            totals={data.totals || null}
+            onExport={exportCsv}
+          />
+        )}
+      </Card>
+    </div>
+  );
+}
+
+export default function ReportsPage() {
+  return (
+    <Suspense fallback={<Skeleton className="h-64" />}>
+      <ReportsInner />
+    </Suspense>
   );
 }

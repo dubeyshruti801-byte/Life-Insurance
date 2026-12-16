@@ -8,6 +8,15 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, 'Current password is required'),
+  newPassword: z
+    .string()
+    .min(8, 'Password must be at least 8 characters')
+    .regex(/[A-Za-z]/, 'Password must contain a letter')
+    .regex(/[0-9]/, 'Password must contain a number'),
+});
+
 export const authController = {
   async login(req, res, next) {
     try {
@@ -38,10 +47,12 @@ export const authController = {
     return ok(res, { user: req.user });
   },
 
-  changePassword(_req, res) {
-    return res.status(501).json({
-      success: false,
-      error: { code: 'NOT_IMPLEMENTED', message: 'Not implemented yet.', fields: {} },
-    });
+  async changePassword(req, res, next) {
+    try {
+      await authService.changePassword(req.user.id, req.body);
+      return ok(res, null, 'Password updated successfully.');
+    } catch (err) {
+      return next(err);
+    }
   },
 };
