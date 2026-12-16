@@ -51,12 +51,13 @@ export const planService = {
     };
   },
 
-  async getById(id) {
-    const [plans] = await pool.query('SELECT * FROM plans WHERE id = ? LIMIT 1', [id]);
+  async getById(id, conn = null) {
+    const db = conn || pool;
+    const [plans] = await db.query('SELECT * FROM plans WHERE id = ? LIMIT 1', [id]);
     if (!plans.length) {
       throw new AppError(404, 'PLAN_NOT_FOUND', 'Plan not found.');
     }
-    const [rates] = await pool.query(
+    const [rates] = await db.query(
       'SELECT id, planId, minAge, maxAge, ratePer1000 FROM planRates WHERE planId = ? ORDER BY minAge ASC',
       [id]
     );
@@ -146,7 +147,7 @@ export const planService = {
         ]);
       }
       await auditService.log(conn, actorId, 'PLAN_RATES_UPDATED', 'plan', id, { count: rates.length });
-      return this.getById(id);
+      return this.getById(id, conn);
     });
   },
 

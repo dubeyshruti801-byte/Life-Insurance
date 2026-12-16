@@ -25,6 +25,7 @@ export const authController = {
         httpOnly: true,
         sameSite: 'lax',
         secure: env.nodeEnv === 'production',
+        maxAge: env.jwtExpiresInSeconds * 1000,
         path: '/',
       });
       return ok(res, result, 'Signed in successfully.');

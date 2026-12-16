@@ -76,13 +76,13 @@ export default function PolicyMaturityPage() {
       </Card>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card title="Bonus by Policy Year">
-          <div className="h-64 w-full">
+        <Card title="Bonus by Policy Year" className="min-w-0">
+          <div className="h-64 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.years}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#00000022" />
-                <XAxis dataKey="year" tickFormatter={(v) => `Y${v}`} />
-                <YAxis />
+                <XAxis dataKey="year" tickFormatter={(v) => `Y${v}`} tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} width={56} />
                 <Tooltip formatter={(val) => formatINR(val)} />
                 <Bar dataKey="bonus" fill="#2B4EFF" stroke="#000000" strokeWidth={2} radius={[8, 8, 0, 0]} />
               </BarChart>

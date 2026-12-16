@@ -118,7 +118,12 @@ export default function NewProposalPage() {
     },
     onError: (err) => {
       setErrMsg(err.message || 'Could not create proposal.');
-      setFields(err.fields || {});
+      const nextFields = err.fields || {};
+      setFields(nextFields);
+      const keys = Object.keys(nextFields);
+      if (keys.some((k) => k.startsWith('proposer.'))) setStep(0);
+      else if (keys.some((k) => ['planId', 'sumAssured', 'termYears', 'paymentMode'].includes(k))) setStep(1);
+      else if (keys.some((k) => k.startsWith('nominees'))) setStep(2);
     },
   });
 
@@ -145,18 +150,37 @@ export default function NewProposalPage() {
               options={[{ value: 'MALE', label: 'Male' }, { value: 'FEMALE', label: 'Female' }, { value: 'OTHER', label: 'Other' }]}
             />
             <TextField label="Mobile (10 digits)" value={proposer.mobile} onChange={(e) => setProposer({ ...proposer, mobile: e.target.value })} error={fields['proposer.mobile']} />
-            <TextField label="Email" type="email" value={proposer.email} onChange={(e) => setProposer({ ...proposer, email: e.target.value })} />
+            <TextField label="Email" type="email" value={proposer.email} onChange={(e) => setProposer({ ...proposer, email: e.target.value })} error={fields['proposer.email']} />
             <TextField label="PAN (e.g. ABCDE1234F)" value={proposer.pan} onChange={(e) => setProposer({ ...proposer, pan: e.target.value.toUpperCase() })} error={fields['proposer.pan']} />
-            <TextField label="Occupation" value={proposer.occupation} onChange={(e) => setProposer({ ...proposer, occupation: e.target.value })} />
+            <TextField label="Occupation" value={proposer.occupation} onChange={(e) => setProposer({ ...proposer, occupation: e.target.value })} error={fields['proposer.occupation']} />
             <div className="sm:col-span-2">
-              <TextArea label="Address" value={proposer.address} onChange={(e) => setProposer({ ...proposer, address: e.target.value })} />
+              <TextArea label="Address" value={proposer.address} onChange={(e) => setProposer({ ...proposer, address: e.target.value })} error={fields['proposer.address']} />
             </div>
             <div className="sm:col-span-2">
               <Toggle label="Tobacco / Smoker" checked={proposer.tobaccoUse} onChange={(v) => setProposer({ ...proposer, tobaccoUse: v })} />
             </div>
           </div>
           <div className="mt-5 flex justify-end">
-            <Button onClick={() => setStep(1)}>Next: Plan & Quote</Button>
+            <Button
+              onClick={() => {
+                const next = {};
+                if (proposer.fullName.trim().length < 2) next['proposer.fullName'] = 'Enter full name (min 2 chars).';
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(proposer.dateOfBirth)) next['proposer.dateOfBirth'] = 'Use YYYY-MM-DD format.';
+                if (!/^[0-9]{10}$/.test(proposer.mobile.trim())) next['proposer.mobile'] = 'Mobile must be 10 digits.';
+                if (!/^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/.test(proposer.pan.trim())) next['proposer.pan'] = 'Invalid PAN (e.g. ABCDE1234F).';
+                if (proposer.occupation.trim().length < 2) next['proposer.occupation'] = 'Enter occupation.';
+                if (proposer.address.trim().length < 5) next['proposer.address'] = 'Enter complete address.';
+                setFields(next);
+                if (Object.keys(next).length) {
+                  setErrMsg('Please fix the highlighted proposer fields before continuing.');
+                  return;
+                }
+                setErrMsg('');
+                setStep(1);
+              }}
+            >
+              Next: Plan & Quote
+            </Button>
           </div>
         </Card>
       )}
@@ -205,7 +229,19 @@ export default function NewProposalPage() {
 
           <div className="mt-5 flex flex-wrap justify-between gap-3">
             <Button variant="secondary" onClick={() => setStep(0)}>Back</Button>
-            <Button onClick={() => setStep(2)}>Next: Nominees</Button>
+            <Button
+              disabled={quoteMut.isPending || !planId}
+              onClick={() => {
+                if (quoteMut.data && !quoteMut.data.ok) {
+                  setErrMsg((quoteMut.data.errors || []).join('; '));
+                  return;
+                }
+                setErrMsg('');
+                setStep(2);
+              }}
+            >
+              Next: Nominees
+            </Button>
           </div>
         </Card>
       )}
@@ -229,6 +265,11 @@ export default function NewProposalPage() {
           }
         >
           <div className="space-y-4">
+            {fields.nominees && (
+              <div className="rounded-[16px] nb-border bg-[#FF5C5C]/20 px-4 py-2.5 text-sm font-bold text-[#D62828]">
+                {fields.nominees}
+              </div>
+            )}
             {nominees.map((n, idx) => {
               const minor = isMinor(n.dateOfBirth);
               return (
@@ -259,7 +300,31 @@ export default function NewProposalPage() {
           </div>
           <div className="mt-5 flex flex-wrap justify-between gap-3">
             <Button variant="secondary" onClick={() => setStep(1)}>Back</Button>
-            <Button onClick={() => setStep(3)}>Next: Review</Button>
+            <Button
+              onClick={() => {
+                if (Math.round(shareTotal * 100) !== 10000) {
+                  setFields({ nominees: `Nominee shares currently total ${shareTotal}%. Must equal 100%.` });
+                  setErrMsg('Total nominee share must equal 100%.');
+                  return;
+                }
+                const invalidNom = nominees.find(
+                  (n) =>
+                    n.fullName.trim().length < 2 ||
+                    n.relation.trim().length < 2 ||
+                    (isMinor(n.dateOfBirth) && (!n.appointeeName.trim() || !n.appointeeRelation.trim()))
+                );
+                if (invalidNom) {
+                  setFields({ nominees: 'Complete every nominee name, relation, and appointee details if minor.' });
+                  setErrMsg('Complete all nominee details before reviewing.');
+                  return;
+                }
+                setFields({});
+                setErrMsg('');
+                setStep(3);
+              }}
+            >
+              Next: Review
+            </Button>
           </div>
         </Card>
       )}

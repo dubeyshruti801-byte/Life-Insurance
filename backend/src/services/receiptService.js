@@ -107,13 +107,20 @@ export const receiptService = {
     const { page, limit, offset, search } = parsePagination(query);
     const scope = scopeService.policyScope(user, 'p');
 
+    const proposalClause =
+      user.role === 'AGENT'
+        ? 'pr.agentId = ?'
+        : user.role === 'CUSTOMER'
+        ? 'EXISTS (SELECT 1 FROM proposers prp_s WHERE prp_s.id = pr.proposerId AND prp_s.userId = ?)'
+        : ['ADMIN', 'UNDERWRITER', 'CASHIER', 'CLAIMS_OFFICER'].includes(user.role)
+        ? '1=1'
+        : '1=0';
+
     const where = [
-      `(r.policyId IS NULL AND EXISTS (SELECT 1 FROM proposals pr WHERE pr.id = r.proposalId AND ${
-        user.role === 'AGENT' ? 'pr.agentId = ?' : ['ADMIN', 'UNDERWRITER', 'CASHIER', 'CLAIMS_OFFICER'].includes(user.role) ? '1=1' : '1=0'
-      }) OR ${scope.clause})`,
+      `((r.policyId IS NULL AND EXISTS (SELECT 1 FROM proposals pr WHERE pr.id = r.proposalId AND ${proposalClause})) OR (r.policyId IS NOT NULL AND ${scope.clause}))`,
     ];
     const params = [];
-    if (user.role === 'AGENT') params.push(user.id);
+    if (user.role === 'AGENT' || user.role === 'CUSTOMER') params.push(user.id);
     params.push(...scope.params);
 
     if (query.policyId) {
@@ -175,19 +182,32 @@ export const receiptService = {
 
   async getById(user, receiptId) {
     const scope = scopeService.policyScope(user, 'p');
+    const proposalClause =
+      user.role === 'AGENT'
+        ? 'pr.agentId = ?'
+        : user.role === 'CUSTOMER'
+        ? 'EXISTS (SELECT 1 FROM proposers prp_s WHERE prp_s.id = pr.proposerId AND prp_s.userId = ?)'
+        : ['ADMIN', 'UNDERWRITER', 'CASHIER', 'CLAIMS_OFFICER'].includes(user.role)
+        ? '1=1'
+        : '1=0';
+    const extraParams = user.role === 'AGENT' || user.role === 'CUSTOMER' ? [user.id] : [];
+
     const [rows] = await pool.query(
-      `SELECT r.*, p.policyNumber, prp.fullName AS proposerName, u.fullName AS createdByName,
+      `SELECT r.*, p.policyNumber, COALESCE(prp.fullName, prp2.fullName) AS proposerName, u.fullName AS createdByName,
               rev.id AS reversedById, rev.receiptNumber AS reversedByNumber,
               orig.receiptNumber AS reversesReceiptNumber
        FROM receipts r
        LEFT JOIN policies p ON p.id = r.policyId
        LEFT JOIN proposers prp ON prp.id = p.proposerId
+       LEFT JOIN proposals pr ON pr.id = r.proposalId
+       LEFT JOIN proposers prp2 ON prp2.id = pr.proposerId
        LEFT JOIN users u ON u.id = r.createdBy
        LEFT JOIN receipts rev ON rev.reversesReceiptId = r.id
        LEFT JOIN receipts orig ON orig.id = r.reversesReceiptId
-       WHERE r.id = ? AND (r.policyId IS NULL OR ${scope.clause})
+       WHERE r.id = ?
+         AND ((r.policyId IS NOT NULL AND ${scope.clause}) OR (r.policyId IS NULL AND pr.id IS NOT NULL AND ${proposalClause}))
        LIMIT 1`,
-      [receiptId, ...scope.params]
+      [receiptId, ...scope.params, ...extraParams]
     );
 
     if (!rows.length) {

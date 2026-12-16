@@ -4,7 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/apiClient';
 import { usePortalUser } from '../layout';
-import { Card, DataTable, DateField, EmptyState, Select, Skeleton, Tabs } from '@/components/ui';
+import { Card, DataTable, DateField, EmptyState, Select, Skeleton, Tabs, useToast } from '@/components/ui';
 
 const REPORT_TYPES = [
   { key: 'premiumDue', label: 'Premium Due' },
@@ -17,6 +17,7 @@ const REPORT_TYPES = [
 function ReportsInner() {
   const params = useSearchParams();
   const { user } = usePortalUser();
+  const { push } = useToast();
   const [type, setType] = useState(params.get('type') || 'premiumDue');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -46,8 +47,25 @@ function ReportsInner() {
     queryFn: () => apiFetch('/users/agents'),
   });
 
-  const exportCsv = () => {
-    window.open(`/api/v1/reports/${type}/export?${qs.toString()}`, '_blank');
+  const exportCsv = async () => {
+    try {
+      const res = await fetch(`/api/v1/reports/${type}/export?${qs.toString()}`, {
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error(`Export failed (${res.status})`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${type}-report.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      push(`${type}-report.csv downloaded.`, 'mint');
+    } catch (err) {
+      push(err?.message || 'Could not export CSV.', 'coral');
+    }
   };
 
   return (

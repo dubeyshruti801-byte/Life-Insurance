@@ -116,12 +116,12 @@ export async function queryPremiumDueReport(conn, { user, businessDate, from, to
   const [rows] = await conn.query(
     `SELECT i.id, i.policyId, i.installmentNumber, i.dueDate, i.amount,
             p.policyNumber, p.paymentMode, pl.name AS planName, pl.graceDays, pl.graceDaysMonthly,
-            prp.fullName AS proposerName, ag.fullName AS agentName
+            prp.fullName AS proposerName, COALESCE(ag.fullName, 'Direct') AS agentName
      FROM installments i
      JOIN policies p ON p.id = i.policyId
      JOIN plans pl ON pl.id = p.planId
      JOIN proposers prp ON prp.id = p.proposerId
-     JOIN users ag ON ag.id = p.agentId
+     LEFT JOIN users ag ON ag.id = p.agentId
      WHERE ${conditions.join(' AND ')}
      ORDER BY i.dueDate ASC, i.id ASC`,
     params
@@ -207,13 +207,13 @@ export async function queryCollectionReport(conn, { user, businessDate, from, to
   const [rows] = await conn.query(
     `SELECT r.id, r.receiptNumber, r.receiptDate, r.receiptType, r.paymentMethod, r.amount,
             COALESCE(p.policyNumber, pr.proposalNumber) AS policyNumber,
-            prp.fullName AS proposerName, pl.name AS planName, ag.fullName AS agentName
+            prp.fullName AS proposerName, pl.name AS planName, COALESCE(ag.fullName, 'Direct') AS agentName
      FROM receipts r
      LEFT JOIN policies p ON p.id = r.policyId
      LEFT JOIN proposals pr ON pr.id = COALESCE(r.proposalId, p.proposalId)
      JOIN plans pl ON pl.id = COALESCE(p.planId, pr.planId)
      JOIN proposers prp ON prp.id = COALESCE(p.proposerId, pr.proposerId)
-     JOIN users ag ON ag.id = COALESCE(p.agentId, pr.agentId)
+     LEFT JOIN users ag ON ag.id = COALESCE(p.agentId, pr.agentId)
      ${where}
      ORDER BY r.receiptDate DESC, r.id DESC`,
     params
@@ -285,12 +285,12 @@ export async function queryLapsedRevivedReport(conn, { user, businessDate, from,
 
   const [rows] = await conn.query(
     `SELECT h.id, h.policyId, p.policyNumber, prp.fullName AS proposerName, pl.name AS planName,
-            ag.fullName AS agentName, h.fromStatus, h.toStatus, h.businessDate, h.reason
+            COALESCE(ag.fullName, 'Direct') AS agentName, h.fromStatus, h.toStatus, h.businessDate, h.reason
      FROM policyStatusHistory h
      JOIN policies p ON p.id = h.policyId
      JOIN plans pl ON pl.id = p.planId
      JOIN proposers prp ON prp.id = p.proposerId
-     JOIN users ag ON ag.id = p.agentId
+     LEFT JOIN users ag ON ag.id = p.agentId
      WHERE ${conditions.join(' AND ')}
      ORDER BY h.businessDate DESC, h.id DESC`,
     params

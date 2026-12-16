@@ -27,20 +27,42 @@ export default function AdminPlansPage() {
     graceDaysMonthly: 15,
   });
   const [errMsg, setErrMsg] = useState('');
+  const [fields, setFields] = useState({});
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['plans'],
     queryFn: () => apiFetch('/plans'),
   });
 
   const createMut = useMutation({
-    mutationFn: () => apiFetch('/plans', { method: 'POST', body: form }),
+    mutationFn: () =>
+      apiFetch('/plans', {
+        method: 'POST',
+        body: {
+          ...form,
+          minEntryAge: Number(form.minEntryAge),
+          maxEntryAge: Number(form.maxEntryAge),
+          minTerm: Number(form.minTerm),
+          maxTerm: Number(form.maxTerm),
+          maxMaturityAge: Number(form.maxMaturityAge),
+          minSumAssured: Number(form.minSumAssured),
+          maxSumAssured: Number(form.maxSumAssured),
+          sumAssuredStep: Number(form.sumAssuredStep),
+          bonusRatePer1000: Number(form.bonusRatePer1000),
+          graceDays: Number(form.graceDays),
+          graceDaysMonthly: Number(form.graceDaysMonthly),
+        },
+      }),
     onSuccess: () => {
       push('Plan created.', 'mint');
+      setFields({});
       setOpen(false);
       queryClient.invalidateQueries({ queryKey: ['plans'] });
     },
-    onError: (err) => setErrMsg(err.message || 'Could not create plan.'),
+    onError: (err) => {
+      setErrMsg(err.message || 'Could not create plan.');
+      setFields(err.fields || {});
+    },
   });
 
   const statusMut = useMutation({
@@ -60,6 +82,11 @@ export default function AdminPlansPage() {
 
       {isLoading ? (
         <Skeleton className="h-56" />
+      ) : isError ? (
+        <div className="rounded-[18px] nb-border bg-[#FF5C5C]/20 p-4 flex flex-wrap items-center justify-between gap-3">
+          <span className="text-sm font-semibold">{error?.message || 'Failed to load plans.'}</span>
+          <Button size="sm" variant="secondary" onClick={() => refetch()}>Retry</Button>
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {(data?.items || []).map((p) => (
@@ -101,21 +128,25 @@ export default function AdminPlansPage() {
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {errMsg && <p className="sm:col-span-2 text-xs font-bold text-[#D62828]">{errMsg}</p>}
-          <TextField label="Code" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} />
-          <TextField label="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <TextField label="Code" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} error={fields.code} />
+          <TextField label="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={fields.name} />
           <Select
             label="Plan Type"
             value={form.planType}
             onChange={(e) => setForm({ ...form, planType: e.target.value })}
             options={[{ value: 'ENDOWMENT', label: 'Endowment' }, { value: 'TERM', label: 'Term' }]}
           />
-          <MoneyField label="Bonus / 1000" value={form.bonusRatePer1000} onChange={(e) => setForm({ ...form, bonusRatePer1000: e.target.value })} />
-          <TextField label="Min Entry Age" type="number" value={form.minEntryAge} onChange={(e) => setForm({ ...form, minEntryAge: e.target.value })} />
-          <TextField label="Max Entry Age" type="number" value={form.maxEntryAge} onChange={(e) => setForm({ ...form, maxEntryAge: e.target.value })} />
-          <TextField label="Min Term" type="number" value={form.minTerm} onChange={(e) => setForm({ ...form, minTerm: e.target.value })} />
-          <TextField label="Max Term" type="number" value={form.maxTerm} onChange={(e) => setForm({ ...form, maxTerm: e.target.value })} />
-          <MoneyField label="Min Sum Assured" value={form.minSumAssured} onChange={(e) => setForm({ ...form, minSumAssured: e.target.value })} />
-          <MoneyField label="Max Sum Assured" value={form.maxSumAssured} onChange={(e) => setForm({ ...form, maxSumAssured: e.target.value })} />
+          <MoneyField label="Bonus / 1000" value={form.bonusRatePer1000} onChange={(e) => setForm({ ...form, bonusRatePer1000: e.target.value })} error={fields.bonusRatePer1000} />
+          <TextField label="Min Entry Age" type="number" value={form.minEntryAge} onChange={(e) => setForm({ ...form, minEntryAge: e.target.value })} error={fields.minEntryAge} />
+          <TextField label="Max Entry Age" type="number" value={form.maxEntryAge} onChange={(e) => setForm({ ...form, maxEntryAge: e.target.value })} error={fields.maxEntryAge} />
+          <TextField label="Min Term" type="number" value={form.minTerm} onChange={(e) => setForm({ ...form, minTerm: e.target.value })} error={fields.minTerm} />
+          <TextField label="Max Term" type="number" value={form.maxTerm} onChange={(e) => setForm({ ...form, maxTerm: e.target.value })} error={fields.maxTerm} />
+          <TextField label="Max Maturity Age" type="number" value={form.maxMaturityAge} onChange={(e) => setForm({ ...form, maxMaturityAge: e.target.value })} error={fields.maxMaturityAge} />
+          <TextField label="Sum Assured Step" type="number" value={form.sumAssuredStep} onChange={(e) => setForm({ ...form, sumAssuredStep: e.target.value })} error={fields.sumAssuredStep} />
+          <MoneyField label="Min Sum Assured" value={form.minSumAssured} onChange={(e) => setForm({ ...form, minSumAssured: e.target.value })} error={fields.minSumAssured} />
+          <MoneyField label="Max Sum Assured" value={form.maxSumAssured} onChange={(e) => setForm({ ...form, maxSumAssured: e.target.value })} error={fields.maxSumAssured} />
+          <TextField label="Grace Days (Standard)" type="number" value={form.graceDays} onChange={(e) => setForm({ ...form, graceDays: e.target.value })} error={fields.graceDays} />
+          <TextField label="Grace Days (Monthly)" type="number" value={form.graceDaysMonthly} onChange={(e) => setForm({ ...form, graceDaysMonthly: e.target.value })} error={fields.graceDaysMonthly} />
         </div>
       </Modal>
     </div>

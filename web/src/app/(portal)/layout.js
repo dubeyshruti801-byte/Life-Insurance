@@ -24,6 +24,18 @@ export default function PortalLayout({ children }) {
 
   const user = data?.user;
 
+  const { data: sysData } = useQuery({
+    queryKey: ['system', 'businessDate'],
+    enabled: user?.role === 'ADMIN',
+    queryFn: async () => {
+      try {
+        return await apiFetch('/system/businessDate', { skipAuthRedirect: true });
+      } catch {
+        return null;
+      }
+    },
+  });
+
   const handleLogout = async () => {
     try {
       await apiFetch('/auth/logout', { method: 'POST', skipAuthRedirect: true });
@@ -69,7 +81,7 @@ export default function PortalLayout({ children }) {
   return (
     <PortalContext.Provider value={{ user }}>
       <div className="min-h-screen bg-[#EEF3FF] flex flex-col">
-        <Navbar user={user} onMenuClick={() => setDrawerOpen(true)} onLogout={handleLogout} />
+        <Navbar user={user} businessDate={sysData?.businessDate} onMenuClick={() => setDrawerOpen(true)} onLogout={handleLogout} />
 
         <div className="flex flex-1">
           <aside className="hidden lg:block w-64 shrink-0 border-r-3 border-black bg-white p-4">

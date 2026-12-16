@@ -93,10 +93,17 @@ async function computeLoanEligibility(conn, policy, businessDate, excludeLoanId 
 
 function withLiveBalance(loanRow, businessDate) {
   if (!loanRow) return null;
-  if (loanRow.status === 'APPROVED') {
-    const accrued = accrue(loanRow, businessDate);
+  const base = {
+    ...loanRow,
+    principalRequested: Number(loanRow.principalRequested),
+    principalApproved: loanRow.principalApproved != null ? Number(loanRow.principalApproved) : null,
+    principalOutstanding: Number(loanRow.principalOutstanding || 0),
+    interestOutstanding: Number(loanRow.interestOutstanding || 0),
+  };
+  if (base.status === 'APPROVED') {
+    const accrued = accrue(base, businessDate);
     return {
-      ...loanRow,
+      ...base,
       interestOutstanding: accrued.interestOutstanding,
       interestAccruedUpto: accrued.interestAccruedUpto,
       totalOutstanding: accrued.totalOutstanding,
@@ -104,7 +111,7 @@ function withLiveBalance(loanRow, businessDate) {
     };
   }
   return {
-    ...loanRow,
+    ...base,
     totalOutstanding: 0,
     interestRate: LOAN_INTEREST_RATE,
   };
@@ -139,7 +146,12 @@ async function fetchLoanDetail(conn, loanId, user, businessDate, includeTransact
 
   return {
     ...enriched,
-    transactions: txns,
+    transactions: txns.map((t) => ({
+      ...t,
+      amount: Number(t.amount),
+      principalPart: Number(t.principalPart),
+      interestPart: Number(t.interestPart),
+    })),
   };
 }
 

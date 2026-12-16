@@ -11,7 +11,11 @@ export function validate(schema, source = 'body') {
       }
       return next(new AppError(400, 'VALIDATION_ERROR', 'Please check the highlighted fields.', fields));
     }
-    req[source] = result.data;
+    if (source === 'query') {
+      req.validatedQuery = result.data;
+    } else {
+      req[source] = result.data;
+    }
     return next();
   };
 }
