@@ -39,5 +39,7 @@ export const env = {
     database: process.env.DB_NAME || 'life_insurance',
   },
   cookieName: process.env.COOKIE_NAME || 'li_session',
+  jwtSecret: process.env.JWT_SECRET || 'dev-life-insurance-jwt-secret-change-in-prod',
+  jwtExpiresInSeconds: Number(process.env.JWT_EXPIRES_IN_SECONDS || 1800),
   seedPassword: process.env.SEED_PASSWORD || 'Demo@1234',
 };

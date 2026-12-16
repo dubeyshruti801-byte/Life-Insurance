@@ -1,8 +1,8 @@
-import crypto from 'node:crypto';
 import bcrypt from 'bcrypt';
 import { pool } from '../config/db.js';
+import { env } from '../config/env.js';
 import { AppError } from '../utils/response.js';
-import { hashToken } from '../middleware/authMiddleware.js';
+import { signJwt } from '../utils/jwt.js';
 import { auditService } from './auditService.js';
 
 export const authService = {
@@ -66,30 +66,29 @@ export const authService = {
 
     await pool.query('UPDATE users SET failedAttempts = 0, lockedUntil = NULL WHERE id = ?', [user.id]);
 
-    const token = crypto.randomBytes(32).toString('hex');
-    const tokenHash = hashToken(token);
-    await pool.query(
-      'INSERT INTO sessions (userId, tokenHash, lastActivityAt) VALUES (?, ?, NOW())',
-      [user.id, tokenHash]
+    const userClaims = {
+      id: user.id,
+      fullName: user.fullName,
+      email: user.email,
+      mobile: user.mobile,
+      role: user.role,
+    };
+    const token = signJwt(
+      { sub: user.id, ...userClaims },
+      env.jwtSecret,
+      env.jwtExpiresInSeconds
     );
 
     await auditService.log(null, user.id, 'LOGIN_SUCCESS', 'user', user.id, { role: user.role });
 
     return {
       token,
-      user: {
-        id: user.id,
-        fullName: user.fullName,
-        email: user.email,
-        mobile: user.mobile,
-        role: user.role,
-      },
+      user: userClaims,
     };
   },
 
-  async logout(sessionId, userId) {
-    if (sessionId) {
-      await pool.query('DELETE FROM sessions WHERE id = ?', [sessionId]);
+  async logout(_sessionId, userId) {
+    if (userId) {
       await auditService.log(null, userId, 'LOGOUT', 'user', userId, {});
     }
   },

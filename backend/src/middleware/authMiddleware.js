@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { pool } from '../config/db.js';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/response.js';
+import { verifyJwt } from '../utils/jwt.js';
 
 export function hashToken(token) {
   return crypto.createHash('sha256').update(token).digest('hex');
@@ -24,6 +25,23 @@ export async function requireAuth(req, _res, next) {
       throw new AppError(401, 'UNAUTHORIZED', 'Please sign in to continue.');
     }
 
+    // Stateless HS256 JWT path (issued by /auth/login)
+    if (token.split('.').length === 3) {
+      const payload = verifyJwt(token, env.jwtSecret);
+      if (!payload || !payload.sub || !payload.role) {
+        throw new AppError(401, 'UNAUTHORIZED', 'Your JWT token is invalid or expired. Please sign in again.');
+      }
+      req.user = {
+        id: payload.sub,
+        fullName: payload.fullName,
+        email: payload.email,
+        mobile: payload.mobile ?? null,
+        role: payload.role,
+      };
+      return next();
+    }
+
+    // Fallback for legacy/test session tokens
     const tokenHash = hashToken(token);
     const [rows] = await pool.query(
       `SELECT s.id AS sessionId, s.userId,
@@ -43,15 +61,14 @@ export async function requireAuth(req, _res, next) {
     const row = rows[0];
     if (row.idleSeconds > 30 * 60) {
       await pool.query('DELETE FROM sessions WHERE id = ?', [row.sessionId]);
-      throw new AppError(401, 'SESSION_EXPIRED', 'Session timed out after 30 minutes of inactivity. Please sign in again.');
+      throw new AppError(401, 'SESSION_EXPIRED', 'Session timed out after 30 minutes of inactivity.');
     }
 
     if (!row.isActive) {
-      throw new AppError(401, 'ACCOUNT_DISABLED', 'Your account is deactivated. Contact an administrator.');
+      throw new AppError(401, 'ACCOUNT_DISABLED', 'Your account is deactivated.');
     }
 
     await pool.query('UPDATE sessions SET lastActivityAt = NOW() WHERE id = ?', [row.sessionId]);
-
     req.user = {
       id: row.userId,
       fullName: row.fullName,
@@ -60,8 +77,8 @@ export async function requireAuth(req, _res, next) {
       role: row.role,
     };
     req.sessionId = row.sessionId;
-    next();
+    return next();
   } catch (err) {
-    next(err);
+    return next(err);
   }
 }
