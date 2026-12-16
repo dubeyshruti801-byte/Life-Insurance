@@ -921,7 +921,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
       statusWord = 'LAPSED';
       explanation = _daysOverdue > 180
           ? 'Unpaid past $graceLimit days under 3 paid years. Elapsed > 180 days: revival requires Underwriter approval + signed Health Declaration (BR-09).'
-          : 'Unpaid past $graceLimit days under 3 paid years. May be revived within grace/revival rules with 12% p.a. arrears interest.';
+          : 'Unpaid past $graceLimit days under 3 paid years. Revivable within 2 years with 9% p.a. simple interest (BR-09).';
       panelColor = NbColors.coral;
     }
 
@@ -1154,21 +1154,21 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
             steps: [
               NbBreakdownStep(
                 ruleCode: 'BR-02',
-                label: 'Base rate (Age 26–35 band)',
-                detail: '₹4.50 per ₹1,000 Sum Assured',
+                label: 'Base premium (Age 26–35 band)',
+                detail: '1,000 units × ₹4.50 per ₹1,000 Sum Assured',
                 value: '₹4,500.00',
               ),
               NbBreakdownStep(
                 ruleCode: 'BR-02',
-                label: 'Long-term adjustment (20-year term)',
-                detail: '- ₹0.20 per ₹1,000 SA term factor',
-                value: '₹4,300.00',
+                label: 'Term factor (11–20 yrs = 1.00)',
+                detail: 'No adjustment applied for 11–20 year terms',
+                value: '₹0.00',
               ),
               NbBreakdownStep(
                 ruleCode: 'BR-03',
-                label: 'High Sum Assured rebate + GST',
-                detail: 'Rebate on ₹10L+ bands · modal & tax rules',
-                value: 'Applied',
+                label: 'High Sum Assured rebate (≥ ₹10,00,000)',
+                detail: '₹0.20 per ₹1,000 SA → Annual ₹4,300.00',
+                value: '- ₹200.00',
               ),
               NbBreakdownStep(
                 ruleCode: 'BR-03',
@@ -1178,7 +1178,7 @@ class _LandingScreenState extends ConsumerState<LandingScreen> {
               ),
               NbBreakdownStep(
                 ruleCode: 'BR-04',
-                label: 'Monthly / Annual instalment',
+                label: 'Monthly modal loading (+6% / 12)',
                 detail: 'Exact server calculation (AC-1)',
                 value: '₹379.83/mo',
               ),
