@@ -7,12 +7,12 @@ import { validate } from '../middleware/validateMiddleware.js';
 
 const createSchema = z.object({
   policyId: z.coerce.number().int().positive('Policy ID is required.'),
-  reason: z.string().trim().max(300).optional(),
+  reason: z.string().trim().max(300).nullable().optional(),
 });
 
 const decideSchema = z.object({
   decision: z.enum(['APPROVED', 'REJECTED']),
-  reason: z.string().trim().max(300).optional(),
+  reason: z.string().trim().max(300).nullable().optional(),
 });
 
 const router = Router();
