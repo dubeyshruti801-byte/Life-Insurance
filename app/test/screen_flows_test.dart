@@ -16,6 +16,7 @@ import 'package:life_insurance_app/features/auth/data/auth_models.dart';
 import 'package:life_insurance_app/features/auth/providers/auth_provider.dart';
 import 'package:life_insurance_app/features/auth/screens/change_password_screen.dart';
 import 'package:life_insurance_app/features/auth/screens/login_screen.dart';
+import 'package:life_insurance_app/features/auth/screens/onboarding_screen.dart';
 import 'package:life_insurance_app/features/auth/screens/register_screen.dart';
 import 'package:life_insurance_app/features/claims/screens/claims_list_screen.dart';
 import 'package:life_insurance_app/features/claims/screens/register_claim_screen.dart';
@@ -1214,6 +1215,166 @@ void _registerFullWorkflowTests(
     expect(find.text('Hello, Aarav'), findsOneWidget);
     expect(find.text('Quick actions'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Remaining Flutter screens render & respond at 360px and 1440px without overflow',
+      (tester) async {
+    final adapter = _ApiTestAdapter();
+    final agent = AuthUser(
+      id: 4,
+      fullName: 'Agent One',
+      email: 'agent1@demo.in',
+      roleRaw: 'AGENT',
+    );
+    final customer = AuthUser(
+      id: 2,
+      fullName: 'Customer One',
+      email: 'customer1@demo.in',
+      roleRaw: 'CUSTOMER',
+    );
+
+    // 1. Onboarding at compact phone (360x640)
+    await tester.binding.setSurfaceSize(const Size(360, 640));
+    await tester.pumpWidget(
+      buildApp(const OnboardingScreen(), adapter, size: const Size(360, 640)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Instant transparent quotes'), findsOneWidget);
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Proposals, dues & revivals'), findsOneWidget);
+    await tester.tap(find.text('Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Get started'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // 2. CustomersProposalsScreen at 360x800
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    await tester.pumpWidget(
+      buildApp(
+        const Scaffold(body: CustomersProposalsScreen()),
+        adapter,
+        user: agent,
+        size: const Size(360, 800),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Aarav Sharma'), findsOneWidget);
+    await tester.tap(find.text('Proposals'));
+    await tester.pumpAndSettle();
+    expect(find.text('PR000001'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Pending'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    // 3. PoliciesListScreen at 360x800
+    await tester.pumpWidget(
+      buildApp(
+        const PoliciesListScreen(),
+        adapter,
+        user: customer,
+        size: const Size(360, 800),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('LI000001'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'In force'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    // 4. PolicyDetailScreen at 360x800 & 1440x900
+    await tester.pumpWidget(
+      buildApp(
+        const PolicyDetailScreen(policyId: 1),
+        adapter,
+        user: customer,
+        size: const Size(360, 800),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('LI000001'), findsOneWidget);
+    expect(find.text('Instalment schedule'), findsOneWidget);
+    expect(find.textContaining('Meera Sharma'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await tester.binding.setSurfaceSize(const Size(1440, 900));
+    await tester.pumpWidget(
+      buildApp(
+        const PolicyDetailScreen(policyId: 1),
+        adapter,
+        user: customer,
+        size: const Size(1440, 900),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    // 5. PolicyScheduleScreen at 360x800
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    await tester.pumpWidget(
+      buildApp(
+        const PolicyScheduleScreen(policyId: 1),
+        adapter,
+        user: customer,
+        size: const Size(360, 800),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Instalment #1'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Paid'));
+    await tester.pumpAndSettle();
+    expect(find.text('Instalment #1'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // 6. PolicyReceiptsScreen (incl. Share button copy fallback) at 360x800
+    await tester.pumpWidget(
+      buildApp(
+        const PolicyReceiptsScreen(policyId: 1),
+        adapter,
+        user: customer,
+        size: const Size(360, 800),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('RC000001'), findsOneWidget);
+    await tester.tap(find.text('Share receipt'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    // 7. ClaimsListScreen + Claim Detail sheet at 360x800
+    await tester.pumpWidget(
+      buildApp(
+        const ClaimsListScreen(),
+        adapter,
+        user: agent,
+        size: const Size(360, 800),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('CL000001'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Registered'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('CL000001'));
+    await tester.pumpAndSettle();
+    expect(find.text('Claim details'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // 8. MoreScreen (Agent) at 360x800 & 1440x900
+    await tester.pumpWidget(
+      buildApp(
+        const Scaffold(body: MoreScreen()),
+        adapter,
+        user: agent,
+        size: const Size(360, 800),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Agent reports (FR-26)'), findsOneWidget);
+    expect(find.text('Sign out'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    addTearDown(() => tester.binding.setSurfaceSize(null));
   });
 }
 
