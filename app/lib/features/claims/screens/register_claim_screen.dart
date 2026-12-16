@@ -235,6 +235,7 @@ class _RegisterClaimScreenState extends ConsumerState<RegisterClaimScreen> {
                     NbSelectOption(value: 'ILLNESS', label: 'Illness'),
                     NbSelectOption(value: 'ACCIDENT', label: 'Accident'),
                     NbSelectOption(value: 'SUICIDE', label: 'Suicide'),
+                    NbSelectOption(value: 'OTHER', label: 'Other'),
                   ],
                   onChanged: (v) {
                     if (v != null) {

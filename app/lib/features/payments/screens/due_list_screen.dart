@@ -35,7 +35,7 @@ class _DueListScreenState extends ConsumerState<DueListScreen> {
   int _segment = 0; // 0 = dues, 1 = receipts (used for Customer Payments tab)
   String _from = '';
   String _to = '';
-  String _status = 'UNPAID';
+  String _status = 'DUE';
   int? _planId;
   String _mode = '';
 
@@ -182,7 +182,7 @@ class _DueListScreenState extends ConsumerState<DueListScreen> {
                 value: _status,
                 options: const [
                   NbSelectOption(value: '', label: 'All'),
-                  NbSelectOption(value: 'UNPAID', label: 'Unpaid'),
+                  NbSelectOption(value: 'DUE', label: 'Due'),
                   NbSelectOption(value: 'PAID', label: 'Paid'),
                 ],
                 onChanged: (v) {
@@ -229,7 +229,7 @@ class _DueListScreenState extends ConsumerState<DueListScreen> {
                         setState(() {
                           _from = '';
                           _to = '';
-                          _status = 'UNPAID';
+                          _status = 'DUE';
                           _planId = null;
                           _mode = '';
                         });

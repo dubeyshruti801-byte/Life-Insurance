@@ -82,7 +82,7 @@ class _PolicyScheduleScreenState extends ConsumerState<PolicyScheduleScreen> {
                                 for (final f in const [
                                   ('', 'All'),
                                   ('PAID', 'Paid'),
-                                  ('UNPAID', 'Unpaid'),
+                                  ('DUE', 'Due'),
                                 ])
                                   ChoiceChip(
                                     label: Text(f.$2),

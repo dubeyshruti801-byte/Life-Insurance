@@ -25,6 +25,10 @@ class NbChip extends StatelessWidget {
       case 'APPROVED':
       case 'ISSUED':
       case 'ACTIVE':
+      case 'COMPLETED':
+      case 'FIRST_PREMIUM':
+      case 'RENEWAL':
+      case 'REVIVAL':
       case 'NONE':
       case 'ON_TIME':
       case 'DISBURSED':
@@ -33,6 +37,7 @@ class NbChip extends StatelessWidget {
       case 'PAST_GRACE':
       case 'DECLINED':
       case 'REJECTED':
+      case 'REVERSAL':
       case 'OVERDUE':
       case 'EARLY':
       case 'FAILED':
@@ -41,9 +46,11 @@ class NbChip extends StatelessWidget {
         return NbColors.lilac;
       case 'PENDING':
       case 'REQUESTED':
+      case 'REGISTERED':
       case 'SUBMITTED':
       case 'IN_GRACE':
       case 'AWAITING_FIRST_RECEIPT':
+      case 'DUE':
       case 'UNPAID':
       case 'PARTIAL':
         return NbColors.marigold;

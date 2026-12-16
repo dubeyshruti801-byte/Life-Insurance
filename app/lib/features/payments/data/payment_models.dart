@@ -43,7 +43,7 @@ class DueInstallmentItem {
       agentName: json['agentName']?.toString() ?? '',
       dueDate: json['dueDate']?.toString() ?? '',
       amount: NbFormatters.toDouble(json['amount']),
-      status: json['status']?.toString() ?? 'UNPAID',
+      status: json['status']?.toString() ?? 'DUE',
       daysOverdue: NbFormatters.toInt(json['daysOverdue']),
       lapseRisk: json['lapseRisk']?.toString() ?? 'NONE',
     );

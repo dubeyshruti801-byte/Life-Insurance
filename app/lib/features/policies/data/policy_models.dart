@@ -95,7 +95,9 @@ class PolicySummary {
       termYears: NbFormatters.toInt(json['termYears']),
       paymentMode: json['paymentMode']?.toString() ?? 'YEARLY',
       installmentAmount: NbFormatters.toDouble(
-        json['installmentAmount'] ?? json['instalmentAmount'],
+        json['installmentPremium'] ??
+            json['installmentAmount'] ??
+            json['instalmentAmount'],
       ),
       annualPremium: NbFormatters.toDouble(json['annualPremium']),
       commencementDate: json['commencementDate']?.toString() ?? '',
@@ -142,7 +144,7 @@ class ScheduleInstallment {
       ),
       dueDate: json['dueDate']?.toString() ?? '',
       amount: NbFormatters.toDouble(json['amount']),
-      status: json['status']?.toString() ?? 'UNPAID',
+      status: json['status']?.toString() ?? 'DUE',
       paidDate: (json['paidDate'] ?? json['paidAt'])?.toString(),
     );
   }
@@ -187,10 +189,10 @@ class ReceiptItem {
       receiptDate: (json['receiptDate'] ?? json['businessDate'] ?? json['createdAt'] ?? '')
           .toString(),
       policyNumber: json['policyNumber']?.toString(),
-      reversedReceiptId: json['reversedReceiptId'] != null
-          ? NbFormatters.toInt(json['reversedReceiptId'])
+      reversedReceiptId: (json['reversesReceiptId'] ?? json['reversedReceiptId']) != null
+          ? NbFormatters.toInt(json['reversesReceiptId'] ?? json['reversedReceiptId'])
           : null,
-      reversalReason: json['reversalReason']?.toString(),
+      reversalReason: (json['reason'] ?? json['reversalReason'])?.toString(),
     );
   }
 
@@ -233,17 +235,24 @@ class RevivalQuote {
   });
 
   factory RevivalQuote.fromJson(Map<String, dynamic> json) {
-    final arrears = NbFormatters.toDouble(json['arrears'] ?? json['arrearsAmount']);
-    final interest = NbFormatters.toDouble(json['interest'] ?? json['interestAmount']);
-    final total = NbFormatters.toDouble(json['total'] ?? json['totalAmount']);
-    final days = NbFormatters.toInt(json['daysOverdue'] ?? json['days']);
+    final arrears =
+        NbFormatters.toDouble(json['arrearsAmount'] ?? json['arrears']);
+    final interest =
+        NbFormatters.toDouble(json['interestAmount'] ?? json['interest']);
+    final total = NbFormatters.toDouble(json['totalAmount'] ?? json['total']);
+    final days = NbFormatters.toInt(
+      json['daysElapsed'] ?? json['daysOverdue'] ?? json['days'],
+    );
     final healthReq = json['healthDeclarationRequired'] == true ||
+        json['healthDeclarationRequired'] == 1 ||
         json['requiresHealthDeclaration'] == true ||
         days > 180;
 
     return RevivalQuote(
-      eligible: json['eligible'] == null ? true : json['eligible'] == true,
-      reason: json['reason']?.toString(),
+      eligible: json['ok'] != null
+          ? json['ok'] == true
+          : (json['eligible'] == null ? true : json['eligible'] == true),
+      reason: (json['error'] ?? json['reason'])?.toString(),
       arrears: arrears,
       interest: interest,
       total: total,
@@ -301,8 +310,10 @@ class RevivalRequestItem {
       totalAmount: NbFormatters.toDouble(
         json['totalAmount'] ?? json['total'] ?? json['revivalAmount'],
       ),
-      requestedAt: (json['requestedAt'] ?? json['businessDate'] ?? json['createdAt'])?.toString(),
-      decisionReason: json['decisionReason']?.toString(),
+      requestedAt:
+          (json['requestDate'] ?? json['requestedAt'] ?? json['businessDate'] ?? json['createdAt'])
+              ?.toString(),
+      decisionReason: (json['reason'] ?? json['decisionReason'])?.toString(),
     );
   }
 }
@@ -388,8 +399,10 @@ class SurrenderValueResult {
 
   factory SurrenderValueResult.fromJson(Map<String, dynamic> json) {
     return SurrenderValueResult(
-      eligible: json['eligible'] == null ? true : json['eligible'] == true,
-      reason: json['reason']?.toString(),
+      eligible: json['ok'] != null
+          ? json['ok'] == true
+          : (json['eligible'] == null ? true : json['eligible'] == true),
+      reason: (json['error'] ?? json['reason'])?.toString(),
       yearsPaid: NbFormatters.toInt(json['yearsPaid']),
       gsv: NbFormatters.toDouble(json['gsv']),
       ssv: NbFormatters.toDouble(json['ssv']),
@@ -468,8 +481,10 @@ class SurrenderRequestItem {
       status: json['status']?.toString() ?? 'REQUESTED',
       surrenderValue: NbFormatters.toDouble(json['surrenderValue']),
       netPayable: NbFormatters.toDouble(json['netPayable']),
-      decisionReason: json['decisionReason']?.toString(),
-      createdAt: (json['requestedAt'] ?? json['createdAt'])?.toString(),
+      decisionReason: (json['reason'] ?? json['decisionReason'])?.toString(),
+      createdAt:
+          (json['requestDate'] ?? json['requestedAt'] ?? json['createdAt'])
+              ?.toString(),
     );
   }
 }
@@ -526,17 +541,22 @@ class LoanTransactionItem {
   factory LoanTransactionItem.fromJson(Map<String, dynamic> json) {
     return LoanTransactionItem(
       id: NbFormatters.toInt(json['id']),
-      transactionType: (json['transactionType'] ?? json['type'] ?? '').toString(),
+      transactionType:
+          (json['type'] ?? json['transactionType'] ?? '').toString(),
       amount: NbFormatters.toDouble(json['amount']),
       interestComponent: NbFormatters.toDouble(
-        json['interestComponent'] ?? json['interestPaid'],
+        json['interestPart'] ?? json['interestComponent'] ?? json['interestPaid'],
       ),
       principalComponent: NbFormatters.toDouble(
-        json['principalComponent'] ?? json['principalPaid'],
+        json['principalPart'] ?? json['principalComponent'] ?? json['principalPaid'],
       ),
       paymentMethod: json['paymentMethod']?.toString(),
       referenceNumber: json['referenceNumber']?.toString(),
-      transactionDate: (json['transactionDate'] ?? json['businessDate'] ?? json['createdAt'] ?? '')
+      transactionDate: (json['txnDate'] ??
+              json['transactionDate'] ??
+              json['businessDate'] ??
+              json['createdAt'] ??
+              '')
           .toString(),
     );
   }
@@ -572,24 +592,39 @@ class LoanDetail {
   });
 
   factory LoanDetail.fromJson(Map<String, dynamic> json) {
+    final principalOut = NbFormatters.toDouble(
+      json['principalOutstanding'] ?? json['principalBalance'],
+    );
+    final interestOut = NbFormatters.toDouble(
+      json['interestOutstanding'] ?? json['accruedInterest'],
+    );
+    final totalOut = json['totalOutstanding'] != null
+        ? NbFormatters.toDouble(json['totalOutstanding'])
+        : (principalOut + interestOut);
+
     return LoanDetail(
       id: NbFormatters.toInt(json['id']),
       policyId: NbFormatters.toInt(json['policyId']),
       status: json['status']?.toString() ?? 'REQUESTED',
       requestedAmount: NbFormatters.toDouble(
-        json['requestedAmount'] ?? json['amount'],
+        json['principalRequested'] ?? json['requestedAmount'] ?? json['amount'],
       ),
       approvedAmount: NbFormatters.toDouble(
-        json['approvedAmount'] ?? json['principalAmount'] ?? json['requestedAmount'],
+        json['principalApproved'] ??
+            json['approvedAmount'] ??
+            json['principalAmount'] ??
+            json['principalRequested'] ??
+            json['requestedAmount'],
       ),
-      principalOutstanding: NbFormatters.toDouble(
-        json['principalOutstanding'] ?? json['principalBalance'],
-      ),
-      accruedInterest: NbFormatters.toDouble(json['accruedInterest']),
-      totalOutstanding: NbFormatters.toDouble(json['totalOutstanding']),
+      principalOutstanding: principalOut,
+      accruedInterest: interestOut,
+      totalOutstanding: totalOut,
       interestRate: NbFormatters.toDouble(json['interestRate'], fallback: 10),
-      disbursementDate: (json['disbursementDate'] ?? json['disbursedAt'])?.toString(),
-      decisionReason: json['decisionReason']?.toString(),
+      disbursementDate: (json['disbursedDate'] ??
+              json['disbursementDate'] ??
+              json['disbursedAt'])
+          ?.toString(),
+      decisionReason: (json['reason'] ?? json['decisionReason'])?.toString(),
       transactions: (json['transactions'] as List? ?? const [])
           .whereType<Map>()
           .map((e) => LoanTransactionItem.fromJson(Map<String, dynamic>.from(e)))

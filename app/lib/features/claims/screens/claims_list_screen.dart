@@ -84,7 +84,7 @@ class _ClaimsListScreenState extends ConsumerState<ClaimsListScreen> {
                       children: [
                         for (final s in const [
                           ('', 'All'),
-                          ('PENDING', 'Pending'),
+                          ('REGISTERED', 'Registered'),
                           ('APPROVED', 'Approved'),
                           ('REJECTED', 'Rejected'),
                         ])

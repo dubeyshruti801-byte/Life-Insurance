@@ -120,13 +120,14 @@ class QuoteResult {
       fallback: 1,
     );
     final installment = NbFormatters.toDouble(
-      json['installmentAmount'] ??
+      json['installmentPremium'] ??
+          json['installmentAmount'] ??
           json['instalmentAmount'] ??
           json['installment'] ??
           json['instalment'],
     );
 
-    final rawReasons = json['reasons'];
+    final rawReasons = json['errors'] ?? json['reasons'];
     final reasons = rawReasons is List
         ? rawReasons.map((e) => e.toString()).toList()
         : const <String>[];

@@ -66,7 +66,7 @@ class DeathClaimItem {
       policyId: NbFormatters.toInt(json['policyId']),
       claimNumber: json['claimNumber']?.toString() ?? '',
       policyNumber: json['policyNumber']?.toString() ?? '',
-      status: json['status']?.toString() ?? 'PENDING',
+      status: json['status']?.toString() ?? 'REGISTERED',
       dateOfDeath: json['dateOfDeath']?.toString() ?? '',
       causeCategory: json['causeCategory']?.toString() ?? '',
       causeOfDeath: json['causeOfDeath']?.toString() ?? '',
@@ -75,9 +75,12 @@ class DeathClaimItem {
       grossAmount: NbFormatters.toDouble(
         json['grossAmount'] ?? json['claimAmount'],
       ),
-      loanOutstanding: NbFormatters.toDouble(json['loanOutstanding']),
+      loanOutstanding: NbFormatters.toDouble(
+        json['loanOutstanding'] ?? json['loanDeducted'],
+      ),
       netPayable: NbFormatters.toDouble(json['netPayable']),
-      decisionReason: json['decisionReason']?.toString(),
+      decisionReason:
+          (json['reviewNote'] ?? json['decisionReason'])?.toString(),
       payoutPreview: (json['payoutPreview'] as List? ?? const [])
           .whereType<Map>()
           .map((e) => ClaimPayoutPreview.fromJson(Map<String, dynamic>.from(e)))

@@ -117,8 +117,10 @@ class PolicyRepository {
         'policyId': policyId,
         'healthDeclarationAccepted': healthDeclarationAccepted,
         if (healthDeclarationText != null &&
-            healthDeclarationText.trim().isNotEmpty)
+            healthDeclarationText.trim().isNotEmpty) ...{
+          'healthDeclaration': healthDeclarationText.trim(),
           'healthDeclarationText': healthDeclarationText.trim(),
+        },
       },
       parser: (d) =>
           RevivalRequestItem.fromJson(Map<String, dynamic>.from(d as Map)),

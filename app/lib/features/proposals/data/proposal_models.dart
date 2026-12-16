@@ -145,9 +145,12 @@ class ProposalSummary {
       termYears: NbFormatters.toInt(json['termYears']),
       paymentMode: json['paymentMode']?.toString() ?? 'YEARLY',
       installmentAmount: NbFormatters.toDouble(
-        json['installmentAmount'] ?? json['instalmentAmount'],
+        json['installmentPremium'] ??
+            json['installmentAmount'] ??
+            json['instalmentAmount'],
       ),
-      decisionReason: json['decisionReason']?.toString(),
+      decisionReason:
+          (json['declineReason'] ?? json['decisionReason'])?.toString(),
       createdAt: json['createdAt']?.toString(),
       policyId: json['policyId'] != null ? NbFormatters.toInt(json['policyId']) : null,
       hasFirstReceipt: json['hasFirstReceipt'] == true ||

@@ -175,27 +175,29 @@ void main() {
   });
 
   group('API Response Models (AC-1, AC-6, AC-7, AC-8, FR-25, FR-26)', () {
-    test('parses QuoteResult AC-1 values & breakdown steps', () {
+    test('parses QuoteResult AC-1 values using starter kit installmentPremium field', () {
       final q = QuoteResult.fromJson({
+        'ok': true,
         'age': 30,
         'ratePer1000': 4.5,
         'basePremium': 4500,
         'termFactor': 1.0,
+        'termAdjustment': 0,
         'rebate': 200,
         'tobaccoExtra': 0,
         'annualPremium': 4300,
-        'modalLoading': 6,
+        'modalLoading': 0.06,
         'installmentsPerYear': 12,
-        'installmentAmount': 379.83,
+        'installmentPremium': 379.83,
       });
       expect(q.annualPremium, 4300);
       expect(q.installmentAmount, 379.83);
       expect(q.breakdownSteps.length, greaterThanOrEqualTo(5));
     });
 
-    test('parses Surrender & Loan AC-8 contract', () {
+    test('parses Surrender, Revival & Loan AC-6 / AC-8 starter kit contracts', () {
       final sv = SurrenderValueResult.fromJson({
-        'eligible': true,
+        'ok': true,
         'yearsPaid': 5,
         'gsv': 5160,
         'ssv': 137812.5,
@@ -203,11 +205,44 @@ void main() {
         'surrenderValue': 137812.5,
         'loanOutstanding': 0,
         'netPayable': 137812.5,
-        'paidUpSumAssured': 250000,
-        'bonus': 56250,
       });
       expect(sv.surrenderValue, 137812.5);
       expect(sv.breakdownSteps.length, 6);
+
+      final rev = RevivalQuote.fromJson({
+        'ok': true,
+        'daysElapsed': 184,
+        'healthDeclarationRequired': true,
+        'arrearsAmount': 4300,
+        'interestAmount': 195.09,
+        'totalAmount': 4495.09,
+      });
+      expect(rev.total, 4495.09);
+      expect(rev.daysOverdue, 184);
+      expect(rev.healthDeclarationRequired, isTrue);
+
+      final loan = LoanDetail.fromJson({
+        'id': 1,
+        'policyId': 2,
+        'status': 'APPROVED',
+        'principalRequested': 110250,
+        'principalApproved': 110250,
+        'principalOutstanding': 110250,
+        'interestOutstanding': 1087.4,
+        'disbursedDate': '2026-11-10',
+        'transactions': [
+          {
+            'id': 1,
+            'type': 'DISBURSEMENT',
+            'amount': 110250,
+            'principalPart': 110250,
+            'interestPart': 0,
+            'txnDate': '2026-11-10',
+          },
+        ],
+      });
+      expect(loan.totalOutstanding, 111337.4);
+      expect(loan.transactions.first.transactionType, 'DISBURSEMENT');
 
       final elig = LoanEligibility.fromJson({
         'eligible': true,
