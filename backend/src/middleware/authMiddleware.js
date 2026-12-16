@@ -31,12 +31,19 @@ export async function requireAuth(req, _res, next) {
       if (!payload || !payload.sub || !payload.role) {
         throw new AppError(401, 'UNAUTHORIZED', 'Your JWT token is invalid or expired. Please sign in again.');
       }
+      const [userRows] = await pool.query(
+        'SELECT id, fullName, email, mobile, role, isActive FROM users WHERE id = ? LIMIT 1',
+        [payload.sub]
+      );
+      if (!userRows.length || !userRows[0].isActive) {
+        throw new AppError(401, 'ACCOUNT_DISABLED', 'Your account is deactivated.');
+      }
       req.user = {
-        id: payload.sub,
-        fullName: payload.fullName,
-        email: payload.email,
-        mobile: payload.mobile ?? null,
-        role: payload.role,
+        id: userRows[0].id,
+        fullName: userRows[0].fullName,
+        email: userRows[0].email,
+        mobile: userRows[0].mobile ?? null,
+        role: userRows[0].role,
       };
       return next();
     }

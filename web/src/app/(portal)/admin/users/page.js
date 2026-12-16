@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Eye, EyeOff } from 'lucide-react';
 import { apiFetch } from '@/lib/apiClient';
 import { Button, Card, DataTable, Modal, Select, Skeleton, StatusChip, TextField, useToast } from '@/components/ui';
 
@@ -16,7 +17,9 @@ export default function UsersPage() {
   const [mobile, setMobile] = useState('');
   const [newRole, setNewRole] = useState('AGENT');
   const [password, setPassword] = useState('Demo@1234');
+  const [showPwd, setShowPwd] = useState(false);
   const [errMsg, setErrMsg] = useState('');
+  const [fields, setFields] = useState({});
 
   const qs = new URLSearchParams();
   if (search) qs.set('search', search);
@@ -35,13 +38,17 @@ export default function UsersPage() {
       }),
     onSuccess: () => {
       push('User created.', 'mint');
+      setFields({});
       setOpenCreate(false);
       setFullName('');
       setEmail('');
       setMobile('');
       queryClient.invalidateQueries({ queryKey: ['users'] });
     },
-    onError: (err) => setErrMsg(err.message || 'Could not create user.'),
+    onError: (err) => {
+      setErrMsg(err.message || 'Could not create user.');
+      setFields(err.fields || {});
+    },
   });
 
   const toggleMut = useMutation({
@@ -139,9 +146,9 @@ export default function UsersPage() {
       >
         <div className="space-y-3">
           {errMsg && <p className="text-xs font-bold text-[#D62828]">{errMsg}</p>}
-          <TextField label="Full Name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
-          <TextField label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <TextField label="Mobile (10 digits)" value={mobile} onChange={(e) => setMobile(e.target.value)} />
+          <TextField label="Full Name" value={fullName} onChange={(e) => setFullName(e.target.value)} error={fields.fullName} />
+          <TextField label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} error={fields.email} />
+          <TextField label="Mobile (10 digits)" value={mobile} onChange={(e) => setMobile(e.target.value)} error={fields.mobile} />
           <Select
             label="Role"
             value={newRole}
@@ -155,7 +162,23 @@ export default function UsersPage() {
               { value: 'CUSTOMER', label: 'Customer' },
             ]}
           />
-          <TextField label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <TextField
+            label="Password"
+            type={showPwd ? 'text' : 'password'}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            error={fields.password}
+            rightSlot={
+              <button
+                type="button"
+                onClick={() => setShowPwd((v) => !v)}
+                aria-label={showPwd ? 'Hide password' : 'Show password'}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-[#EEF3FF] cursor-pointer"
+              >
+                {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            }
+          />
         </div>
       </Modal>
     </div>

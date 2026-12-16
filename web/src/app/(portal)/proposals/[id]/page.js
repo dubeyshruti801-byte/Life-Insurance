@@ -32,6 +32,7 @@ export default function ProposalDetailPage() {
   const [payMethod, setPayMethod] = useState('UPI');
   const [payRef, setPayRef] = useState('');
   const [errMsg, setErrMsg] = useState('');
+  const [fields, setFields] = useState({});
 
   const { data: prop, isLoading } = useQuery({
     queryKey: ['proposals', id],
@@ -46,9 +47,13 @@ export default function ProposalDetailPage() {
       }),
     onSuccess: (res) => {
       push(`Proposal ${res.status.toLowerCase()}.`, 'mint');
+      setFields({});
       queryClient.invalidateQueries({ queryKey: ['proposals'] });
     },
-    onError: (err) => setErrMsg(err.message || 'Decision failed.'),
+    onError: (err) => {
+      setErrMsg(err.message || 'Decision failed.');
+      setFields(err.fields || {});
+    },
   });
 
   const receiptMut = useMutation({
@@ -63,9 +68,13 @@ export default function ProposalDetailPage() {
       }),
     onSuccess: (res) => {
       push(`First receipt ${res.receiptNumber} recorded!`, 'mint');
+      setFields({});
       queryClient.invalidateQueries({ queryKey: ['proposals'] });
     },
-    onError: (err) => setErrMsg(err.message || 'First receipt failed.'),
+    onError: (err) => {
+      setErrMsg(err.message || 'First receipt failed.');
+      setFields(err.fields || {});
+    },
   });
 
   const issueMut = useMutation({
@@ -153,7 +162,7 @@ export default function ProposalDetailPage() {
       {isUW && prop.status === 'PENDING' && (
         <Card title="Underwriter Decision">
           <div className="space-y-4 max-w-lg">
-            <TextArea label="Decline reason (required if declining)" value={declineReason} onChange={(e) => setDeclineReason(e.target.value)} />
+            <TextArea label="Decline reason (required if declining)" value={declineReason} onChange={(e) => setDeclineReason(e.target.value)} error={fields.declineReason} />
             <div className="flex flex-wrap gap-3">
               <Button variant="mint" loading={decideMut.isPending} onClick={() => { setErrMsg(''); decideMut.mutate('APPROVED'); }}>
                 Approve proposal
@@ -182,7 +191,7 @@ export default function ProposalDetailPage() {
               ]}
             />
             {payMethod !== 'CASH' && (
-              <TextField label="Reference #" value={payRef} onChange={(e) => setPayRef(e.target.value)} />
+              <TextField label="Reference #" value={payRef} onChange={(e) => setPayRef(e.target.value)} error={fields.referenceNumber} />
             )}
           </div>
           <Button loading={receiptMut.isPending} onClick={() => { setErrMsg(''); receiptMut.mutate(); }}>

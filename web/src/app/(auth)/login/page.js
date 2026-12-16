@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useQueryClient } from '@tanstack/react-query';
 import { Eye, EyeOff } from 'lucide-react';
 import { apiFetch } from '@/lib/apiClient';
 import { ROLE_HOME } from '@/lib/format';
@@ -9,6 +10,7 @@ import { Button, Card, TextField, useToast } from '@/components/ui';
 
 export default function LoginPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { push } = useToast();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -28,6 +30,8 @@ export default function LoginPage() {
         body: { email, password },
         skipAuthRedirect: true,
       });
+      queryClient.clear();
+      queryClient.setQueryData(['auth', 'me'], { user: data.user });
       push(`Welcome back, ${data.user.fullName}!`, 'mint');
       router.replace(ROLE_HOME[data.user.role] || '/policies');
     } catch (err) {

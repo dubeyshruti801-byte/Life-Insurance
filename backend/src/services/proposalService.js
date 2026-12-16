@@ -9,6 +9,15 @@ import { settingsService } from './settingsService.js';
 import { scopeService } from './scopeService.js';
 import { planService } from './planService.js';
 
+function parseJsonSafe(raw) {
+  if (typeof raw !== 'string') return raw ?? null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
 export const proposalService = {
   async create(user, payload) {
     const { proposer, planId, sumAssured, termYears, paymentMode, nominees } = payload;
@@ -29,7 +38,7 @@ export const proposalService = {
         });
       }
 
-      const plan = await planService.getById(planId);
+      const plan = await planService.getById(planId, conn);
       if (!plan.isActive) {
         throw new AppError(422, 'PLAN_INACTIVE', 'Selected plan is inactive.');
       }
@@ -178,7 +187,10 @@ export const proposalService = {
        JOIN proposers prp ON prp.id = pr.proposerId
        JOIN plans pl ON pl.id = pr.planId
        LEFT JOIN users ag ON ag.id = pr.agentId
-       LEFT JOIN receipts r ON r.proposalId = pr.id AND r.receiptType = 'FIRST_PREMIUM'
+       LEFT JOIN receipts r
+         ON r.proposalId = pr.id
+        AND r.receiptType = 'FIRST_PREMIUM'
+        AND NOT EXISTS (SELECT 1 FROM receipts rev WHERE rev.reversesReceiptId = r.id)
        WHERE ${whereSql}
        ORDER BY pr.id DESC
        LIMIT ? OFFSET ?`,
@@ -191,7 +203,7 @@ export const proposalService = {
         sumAssured: Number(r.sumAssured),
         annualPremium: Number(r.annualPremium),
         installmentPremium: Number(r.installmentPremium),
-        premiumBreakdown: typeof r.premiumBreakdown === 'string' ? JSON.parse(r.premiumBreakdown) : r.premiumBreakdown,
+        premiumBreakdown: parseJsonSafe(r.premiumBreakdown),
       })),
       total: countRow.total,
       page,
@@ -226,7 +238,11 @@ export const proposalService = {
     const [nominees] = await db.query('SELECT * FROM nominees WHERE proposalId = ? ORDER BY id ASC', [proposalId]);
     const [receipts] = await db.query(
       `SELECT id, receiptNumber, receiptType, amount, paymentMethod, referenceNumber, receiptDate
-       FROM receipts WHERE proposalId = ? ORDER BY id ASC`,
+       FROM receipts
+       WHERE proposalId = ?
+         AND receiptType = 'FIRST_PREMIUM'
+         AND NOT EXISTS (SELECT 1 FROM receipts rev WHERE rev.reversesReceiptId = receipts.id)
+       ORDER BY id ASC`,
       [proposalId]
     );
 
@@ -235,7 +251,7 @@ export const proposalService = {
       sumAssured: Number(row.sumAssured),
       annualPremium: Number(row.annualPremium),
       installmentPremium: Number(row.installmentPremium),
-      premiumBreakdown: typeof row.premiumBreakdown === 'string' ? JSON.parse(row.premiumBreakdown) : row.premiumBreakdown,
+      premiumBreakdown: parseJsonSafe(row.premiumBreakdown),
       nominees: nominees.map((n) => ({ ...n, sharePercent: Number(n.sharePercent), isDeceased: Boolean(n.isDeceased) })),
       firstReceipt: receipts[0] ? { ...receipts[0], amount: Number(receipts[0].amount) } : null,
     };
@@ -292,7 +308,11 @@ export const proposalService = {
       }
 
       const [existing] = await conn.query(
-        `SELECT id FROM receipts WHERE proposalId = ? AND receiptType = 'FIRST_PREMIUM' LIMIT 1`,
+        `SELECT id FROM receipts
+         WHERE proposalId = ?
+           AND receiptType = 'FIRST_PREMIUM'
+           AND NOT EXISTS (SELECT 1 FROM receipts rev WHERE rev.reversesReceiptId = receipts.id)
+         LIMIT 1`,
         [proposalId]
       );
       if (existing.length) {
@@ -363,7 +383,11 @@ export const proposalService = {
       }
 
       const [receipts] = await conn.query(
-        `SELECT * FROM receipts WHERE proposalId = ? AND receiptType = 'FIRST_PREMIUM' LIMIT 1 FOR UPDATE`,
+        `SELECT * FROM receipts
+         WHERE proposalId = ?
+           AND receiptType = 'FIRST_PREMIUM'
+           AND NOT EXISTS (SELECT 1 FROM receipts rev WHERE rev.reversesReceiptId = receipts.id)
+         LIMIT 1 FOR UPDATE`,
         [proposalId]
       );
       if (!receipts.length) {

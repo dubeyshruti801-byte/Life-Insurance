@@ -91,6 +91,18 @@ export async function computePolicySurrenderSnapshot(conn, policy, businessDate)
   };
 }
 
+function normalizeSurrenderRow(row) {
+  if (!row) return null;
+  return {
+    ...row,
+    gsv: Number(row.gsv),
+    ssv: Number(row.ssv),
+    surrenderValue: Number(row.surrenderValue),
+    loanDeducted: Number(row.loanDeducted),
+    netPayable: Number(row.netPayable),
+  };
+}
+
 async function fetchSurrenderRow(conn, id) {
   const [rows] = await conn.query(
     `SELECT sr.*, p.policyNumber, p.status AS policyStatus, pl.name AS planName, prp.fullName AS proposerName
@@ -102,7 +114,7 @@ async function fetchSurrenderRow(conn, id) {
      LIMIT 1`,
     [id]
   );
-  return rows[0] || null;
+  return normalizeSurrenderRow(rows[0] || null);
 }
 
 export const surrenderService = {
@@ -263,7 +275,7 @@ export const surrenderService = {
     );
 
     return {
-      items: rows,
+      items: rows.map(normalizeSurrenderRow),
       total: Number(countRows[0]?.total || 0),
       page,
       limit,

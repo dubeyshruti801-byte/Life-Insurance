@@ -1,9 +1,13 @@
 import test, { afterEach, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
+import { z } from 'zod';
 import app from '../src/app.js';
 import { pool } from '../src/config/db.js';
+import { env } from '../src/config/env.js';
 import { hashToken } from '../src/middleware/authMiddleware.js';
+import { validate } from '../src/middleware/validateMiddleware.js';
+import { signJwt } from '../src/utils/jwt.js';
 import { runForeclosureJob } from '../src/jobs/foreclosureJob.js';
 import { escapeCsvCell } from '../src/services/reportService.js';
 
@@ -172,6 +176,10 @@ function createStatefulDb(seedOverride = {}) {
 
     if (sql.startsWith('SELECT s.id AS sessionId')) {
       const u = userForTokenHash(params[0]);
+      return [u ? [u] : []];
+    }
+    if (sql.startsWith('SELECT id, fullName, email, mobile, role, isActive FROM users WHERE id = ?')) {
+      const u = state.users.find((x) => x.id === Number(params[0]));
       return [u ? [u] : []];
     }
     if (sql.startsWith('UPDATE sessions SET lastActivityAt')) {
@@ -540,7 +548,7 @@ function createStatefulDb(seedOverride = {}) {
           const pl = state.plans.find((x) => x.id === p.planId);
           const prp = state.proposers.find((x) => x.id === p.proposerId);
           const ag = state.users.find((u) => u.id === p.agentId);
-          return { ...i, policyNumber: p.policyNumber, paymentMode: p.paymentMode, planName: pl.name, graceDays: pl.graceDays, graceDaysMonthly: pl.graceDaysMonthly, proposerName: prp.fullName, agentName: ag.fullName };
+          return { ...i, policyNumber: p.policyNumber, paymentMode: p.paymentMode, planName: pl.name, graceDays: pl.graceDays, graceDaysMonthly: pl.graceDaysMonthly, proposerName: prp.fullName, agentName: ag?.fullName || 'Direct' };
         });
       return [rows];
     }
@@ -562,7 +570,7 @@ function createStatefulDb(seedOverride = {}) {
           const pl = state.plans.find((x) => x.id === (p?.planId ?? pr?.planId));
           const prp = state.proposers.find((x) => x.id === (p?.proposerId ?? pr?.proposerId));
           const ag = state.users.find((u) => u.id === (p?.agentId ?? pr?.agentId));
-          return { ...r, policyNumber: p?.policyNumber || pr?.proposalNumber, proposerName: prp.fullName, planName: pl.name, agentName: ag.fullName };
+          return { ...r, policyNumber: p?.policyNumber || pr?.proposalNumber, proposerName: prp.fullName, planName: pl.name, agentName: ag?.fullName || 'Direct' };
         });
       return [rows];
     }
@@ -582,7 +590,7 @@ function createStatefulDb(seedOverride = {}) {
           const pl = state.plans.find((x) => x.id === p.planId);
           const prp = state.proposers.find((x) => x.id === p.proposerId);
           const ag = state.users.find((u) => u.id === p.agentId);
-          return { ...h, policyNumber: p.policyNumber, proposerName: prp.fullName, planName: pl.name, agentName: ag.fullName };
+          return { ...h, policyNumber: p.policyNumber, proposerName: prp.fullName, planName: pl.name, agentName: ag?.fullName || 'Direct' };
         });
       return [rows];
     }
@@ -969,4 +977,86 @@ test('CR-01 multi-origin CORS allows localhost web/Flutter origins and blocks un
     .set('Origin', 'https://untrusted.example.com');
   assert.equal(untrustedRes.status, 200);
   assert.equal(untrustedRes.headers['access-control-allow-origin'], undefined);
+});
+
+test('CR-04 JWT checks live isActive, validate query preserves Express 5 getter, and nullable agentId + DECIMAL strings normalize', async () => {
+  // 1. JWT path enforces users.isActive & role updates
+  const activeJwt = signJwt({ sub: 6, role: 'CUSTOMER', email: 'customer1@demo.in' }, env.jwtSecret, 600);
+  const activeRes = await request(app)
+    .get('/api/v1/auth/me')
+    .set('Authorization', `Bearer ${activeJwt}`);
+  assert.equal(activeRes.status, 200);
+  assert.equal(activeRes.body.data.user.id, 6);
+
+  mockDb.state.users.find((u) => u.id === 6).isActive = 0;
+  const disabledRes = await request(app)
+    .get('/api/v1/auth/me')
+    .set('Authorization', `Bearer ${activeJwt}`);
+  assert.equal(disabledRes.status, 401);
+  assert.equal(disabledRes.body.error.code, 'ACCOUNT_DISABLED');
+
+  // 2. Express 5 read-only req.query does not crash validate(schema, 'query')
+  const qSchema = z.object({ page: z.coerce.number().int().positive().default(1) });
+  const reqMock = Object.create(null, {
+    query: { get: () => ({ page: '3' }), configurable: false, enumerable: true },
+  });
+  let nextErr = null;
+  validate(qSchema, 'query')(reqMock, {}, (err) => {
+    nextErr = err || null;
+  });
+  assert.equal(nextErr, null);
+  assert.equal(reqMock.validatedQuery.page, 3);
+
+  // 3. Direct Underwriter policy (agentId: null) stays included in collection/due reports & loan numbers are normalized
+  mockDb.state.policies.push({
+    id: 99,
+    policyNumber: 'LI000099',
+    proposalId: 99,
+    proposerId: 1,
+    planId: 1,
+    agentId: null,
+    sumAssured: 500000,
+    termYears: 10,
+    paymentMode: 'YEARLY',
+    annualPremium: 2250,
+    installmentPremium: 2250,
+    status: 'IN_FORCE',
+    commencementDate: '2026-12-01',
+  });
+  mockDb.state.proposals.push({ id: 99, proposalNumber: 'PR000099', proposerId: 1, planId: 1, agentId: null });
+  mockDb.state.receipts.push({
+    id: 99,
+    receiptNumber: 'RC000099',
+    policyId: 99,
+    proposalId: 99,
+    receiptType: 'FIRST_PREMIUM',
+    paymentMethod: 'UPI',
+    receiptDate: '2026-12-05',
+    amount: 2250,
+  });
+  const colReport = await request(app)
+    .get('/api/v1/reports/collection?from=2026-12-01&to=2026-12-31')
+    .set('Authorization', 'Bearer tok-admin-1');
+  assert.equal(colReport.status, 200);
+  const directRow = colReport.body.data.rows.find((r) => r.receiptNumber === 'RC000099');
+  assert.ok(directRow);
+  assert.equal(directRow.agentName, 'Direct');
+
+  // Loan DECIMAL strings returned as numbers even when status != APPROVED
+  mockDb.state.loans.push({
+    id: 50,
+    policyId: 1,
+    principalRequested: '25000.00',
+    principalApproved: '20000.00',
+    principalOutstanding: '0.00',
+    interestOutstanding: '0.00',
+    status: 'CLOSED',
+  });
+  const loanList = await request(app)
+    .get('/api/v1/loans')
+    .set('Authorization', 'Bearer tok-claims_officer-3');
+  assert.equal(loanList.status, 200);
+  const closedLoan = loanList.body.data.items.find((l) => l.id === 50);
+  assert.strictEqual(closedLoan.principalRequested, 25000);
+  assert.strictEqual(closedLoan.principalApproved, 20000);
 });
