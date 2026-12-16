@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -10,6 +10,7 @@ import {
   Breakdown,
   Button,
   Card,
+  EmptyState,
   MoneyField,
   Select,
   Skeleton,
@@ -34,10 +35,22 @@ export default function ProposalDetailPage() {
   const [errMsg, setErrMsg] = useState('');
   const [fields, setFields] = useState({});
 
-  const { data: prop, isLoading } = useQuery({
+  const { data: prop, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['proposals', id],
     queryFn: () => apiFetch(`/proposals/${id}`),
   });
+
+  useEffect(() => {
+    if (prop?.installmentPremium && payAmount === '') {
+      setPayAmount(String(prop.installmentPremium));
+    }
+  }, [prop?.installmentPremium, payAmount]);
+
+  const invalidateProposalQueues = () => {
+    for (const key of [['proposals'], ['uw'], ['cashier'], ['agent'], ['policies'], ['installments'], ['dashboard'], ['reports']]) {
+      queryClient.invalidateQueries({ queryKey: key });
+    }
+  };
 
   const decideMut = useMutation({
     mutationFn: (decision) =>
@@ -48,7 +61,7 @@ export default function ProposalDetailPage() {
     onSuccess: (res) => {
       push(`Proposal ${res.status.toLowerCase()}.`, 'mint');
       setFields({});
-      queryClient.invalidateQueries({ queryKey: ['proposals'] });
+      invalidateProposalQueues();
     },
     onError: (err) => {
       setErrMsg(err.message || 'Decision failed.');
@@ -61,7 +74,7 @@ export default function ProposalDetailPage() {
       apiFetch(`/proposals/${id}/firstReceipt`, {
         method: 'POST',
         body: {
-          amount: Number(payAmount || prop.installmentPremium),
+          amount: Number(payAmount),
           paymentMethod: payMethod,
           referenceNumber: payMethod === 'CASH' ? null : payRef,
         },
@@ -69,7 +82,7 @@ export default function ProposalDetailPage() {
     onSuccess: (res) => {
       push(`First receipt ${res.receiptNumber} recorded!`, 'mint');
       setFields({});
-      queryClient.invalidateQueries({ queryKey: ['proposals'] });
+      invalidateProposalQueues();
     },
     onError: (err) => {
       setErrMsg(err.message || 'First receipt failed.');
@@ -81,17 +94,33 @@ export default function ProposalDetailPage() {
     mutationFn: () => apiFetch(`/proposals/${id}/issue`, { method: 'POST' }),
     onSuccess: (pol) => {
       push(`Policy ${pol.policyNumber} issued!`, 'mint');
-      queryClient.invalidateQueries({ queryKey: ['proposals'] });
+      invalidateProposalQueues();
       router.push(`/policies/${pol.id}/overview`);
     },
     onError: (err) => setErrMsg(err.message || 'Issue failed.'),
   });
 
   if (isLoading) return <Skeleton className="h-64" />;
-  if (!prop) return <Card title="Proposal not found" />;
+  if (isError || !prop) {
+    return (
+      <EmptyState
+        title="Proposal unavailable"
+        description={error?.message || 'Unable to load proposal details.'}
+        action={<Button size="sm" variant="secondary" onClick={() => refetch()}>Retry</Button>}
+      />
+    );
+  }
 
   const stepIndex =
-    prop.status === 'PENDING' ? 0 : prop.status === 'APPROVED' && !prop.firstReceipt ? 1 : prop.status === 'APPROVED' ? 2 : 3;
+    prop.status === 'PENDING'
+      ? 0
+      : prop.status === 'DECLINED'
+      ? 1
+      : prop.status === 'APPROVED' && !prop.firstReceipt
+      ? 1
+      : prop.status === 'APPROVED'
+      ? 2
+      : 3;
 
   const isUW = user?.role === 'UNDERWRITER';
   const isCashier = user?.role === 'CASHIER';
@@ -114,7 +143,16 @@ export default function ProposalDetailPage() {
         </div>
       </div>
 
-      <Stepper steps={['Submitted', 'UW Approved', 'First Receipt', 'Policy Issued']} currentStep={stepIndex} />
+      <Stepper
+        steps={['Submitted', prop.status === 'DECLINED' ? 'UW Declined' : 'UW Approved', 'First Receipt', 'Policy Issued']}
+        currentStep={stepIndex}
+      />
+
+      {prop.status === 'DECLINED' && (
+        <div className="rounded-[18px] nb-border bg-[#FF5C5C]/25 px-4 py-3 text-sm font-semibold">
+          Declined by Underwriter{prop.declineReason ? `: ${prop.declineReason}` : '.'}
+        </div>
+      )}
 
       {errMsg && <div className="rounded-[16px] nb-border bg-[#FF5C5C]/25 px-4 py-3 text-sm font-semibold">{errMsg}</div>}
 
@@ -178,7 +216,12 @@ export default function ProposalDetailPage() {
       {isCashier && prop.status === 'APPROVED' && !prop.firstReceipt && (
         <Card title="Record First Premium Receipt">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl mb-4">
-            <MoneyField label="Amount" value={payAmount || String(prop.installmentPremium)} onChange={(e) => setPayAmount(e.target.value)} />
+            <MoneyField
+              label="Amount"
+              value={payAmount}
+              onChange={(e) => setPayAmount(e.target.value)}
+              error={fields.amount}
+            />
             <Select
               label="Method"
               value={payMethod}
@@ -194,7 +237,15 @@ export default function ProposalDetailPage() {
               <TextField label="Reference #" value={payRef} onChange={(e) => setPayRef(e.target.value)} error={fields.referenceNumber} />
             )}
           </div>
-          <Button loading={receiptMut.isPending} onClick={() => { setErrMsg(''); receiptMut.mutate(); }}>
+          <Button
+            loading={receiptMut.isPending}
+            disabled={!payAmount || Number(payAmount) <= 0}
+            onClick={() => {
+              setErrMsg('');
+              setFields({});
+              receiptMut.mutate();
+            }}
+          >
             Record first receipt
           </Button>
         </Card>

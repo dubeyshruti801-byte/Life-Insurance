@@ -23,15 +23,20 @@ export default function SurrendersQueuePage() {
   const queryClient = useQueryClient();
 
   const [status, setStatus] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const [target, setTarget] = useState(null);
   const [decision, setDecision] = useState('APPROVED');
   const [reason, setReason] = useState('');
   const [modalErr, setModalErr] = useState('');
 
-  const qs = status ? `?status=${status}` : '';
-  const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['surrenders', qs],
-    queryFn: () => apiFetch(`/surrenders${qs}`),
+  const params = new URLSearchParams({ page: String(page), limit: '20' });
+  if (status) params.set('status', status);
+  if (search) params.set('search', search);
+
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ['surrenders', params.toString()],
+    queryFn: () => apiFetch(`/surrenders?${params.toString()}`),
   });
 
   const decideMut = useMutation({
@@ -44,7 +49,9 @@ export default function SurrendersQueuePage() {
       push(`Surrender ${decision.toLowerCase()}.`, 'mint');
       setTarget(null);
       setReason('');
-      queryClient.invalidateQueries({ queryKey: ['surrenders'] });
+      for (const key of [['surrenders'], ['claimsOfficer'], ['policies'], ['loans'], ['dashboard'], ['reports']]) {
+        queryClient.invalidateQueries({ queryKey: key });
+      }
     },
     onError: (err) => setModalErr(err.message || 'Action failed.'),
   });
@@ -60,6 +67,7 @@ export default function SurrendersQueuePage() {
             ? 'Surrender workflow service is currently unavailable.'
             : error?.message
         }
+        action={!is501 ? <Button size="sm" variant="secondary" onClick={() => refetch()}>Retry</Button> : undefined}
       />
     );
   }
@@ -76,6 +84,7 @@ export default function SurrendersQueuePage() {
         </Link>
       ),
     },
+    { key: 'proposerName', label: 'Customer' },
     { key: 'requestDate', label: 'Requested', type: 'date' },
     { key: 'surrenderValue', label: 'Surrender Value', type: 'money' },
     { key: 'loanDeducted', label: 'Loan Deducted', type: 'money' },
@@ -134,7 +143,10 @@ export default function SurrendersQueuePage() {
           <Select
             label="Status"
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(1);
+            }}
             options={[
               { value: '', label: 'All statuses' },
               { value: 'PENDING', label: 'Pending' },
@@ -143,7 +155,20 @@ export default function SurrendersQueuePage() {
             ]}
           />
         </div>
-        <DataTable columns={columns} rows={data?.items || []} />
+        <DataTable
+          columns={columns}
+          rows={data?.items || []}
+          search={search}
+          onSearchChange={(val) => {
+            setSearch(val);
+            setPage(1);
+          }}
+          searchPlaceholder="Search policy # or customer..."
+          page={page}
+          limit={data?.limit || 20}
+          total={data?.total || 0}
+          onPageChange={setPage}
+        />
       </Card>
 
       <Modal

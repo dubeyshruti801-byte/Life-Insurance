@@ -23,20 +23,14 @@ export default function PolicySurrenderPage() {
   const queryClient = useQueryClient();
   const [reqErr, setReqErr] = useState('');
 
-  const { data: val, isLoading, isError, error } = useQuery({
+  const { data: val, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['surrenders', 'value', id],
     queryFn: () => apiFetch(`/surrenders/value/${id}`),
   });
 
   const { data: listData } = useQuery({
     queryKey: ['surrenders', 'policy', id],
-    queryFn: async () => {
-      try {
-        return await apiFetch(`/surrenders?policyId=${id}`, { skipAuthRedirect: true });
-      } catch {
-        return { items: [] };
-      }
-    },
+    queryFn: () => apiFetch(`/surrenders?policyId=${id}`, { skipAuthRedirect: true }),
   });
 
   const reqMut = useMutation({
@@ -47,7 +41,9 @@ export default function PolicySurrenderPage() {
       }),
     onSuccess: () => {
       push('Surrender request submitted.', 'mint');
-      queryClient.invalidateQueries({ queryKey: ['surrenders'] });
+      for (const key of [['surrenders'], ['claimsOfficer'], ['policies'], ['dashboard'], ['reports']]) {
+        queryClient.invalidateQueries({ queryKey: key });
+      }
     },
     onError: (err) => setReqErr(err.message || 'Could not submit surrender request.'),
   });
@@ -60,6 +56,7 @@ export default function PolicySurrenderPage() {
       <EmptyState
         title={is501 ? 'Surrender API not available' : 'Surrender value unavailable'}
         description={error?.message || 'Unable to compute surrender value.'}
+        action={!is501 ? <Button size="sm" variant="secondary" onClick={() => refetch()}>Retry</Button> : undefined}
       />
     );
   }

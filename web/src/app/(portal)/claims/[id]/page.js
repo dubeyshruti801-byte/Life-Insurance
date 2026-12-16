@@ -10,6 +10,7 @@ import {
   Breakdown,
   Button,
   Card,
+  EmptyState,
   Skeleton,
   StatCard,
   StatusChip,
@@ -26,8 +27,9 @@ export default function ClaimDetailPage() {
   const [reviewNote, setReviewNote] = useState('');
   const [investigated, setInvestigated] = useState(false);
   const [actionErr, setActionErr] = useState('');
+  const [fields, setFields] = useState({});
 
-  const { data: claim, isLoading, isError, error } = useQuery({
+  const { data: claim, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['claims', id],
     queryFn: () => apiFetch(`/claims/${id}`),
   });
@@ -40,9 +42,15 @@ export default function ClaimDetailPage() {
       }),
     onSuccess: (res) => {
       push(`Claim ${res.status.toLowerCase()}.`, 'mint');
-      queryClient.invalidateQueries({ queryKey: ['claims'] });
+      setFields({});
+      for (const key of [['claims'], ['claimsOfficer'], ['policies'], ['dashboard'], ['reports']]) {
+        queryClient.invalidateQueries({ queryKey: key });
+      }
     },
-    onError: (err) => setActionErr(err.message || 'Could not update claim.'),
+    onError: (err) => {
+      setActionErr(err.message || 'Could not update claim.');
+      setFields(err.fields || {});
+    },
   });
 
   const nomineeMut = useMutation({
@@ -61,9 +69,11 @@ export default function ClaimDetailPage() {
   if (isLoading) return <Skeleton className="h-72" />;
   if (isError || !claim) {
     return (
-      <Card title="Claim not found">
-        <p className="text-sm text-black/75">{error?.message || 'Unable to load claim.'}</p>
-      </Card>
+      <EmptyState
+        title="Claim not found"
+        description={error?.message || 'Unable to load claim.'}
+        action={<Button size="sm" variant="secondary" onClick={() => refetch()}>Retry</Button>}
+      />
     );
   }
 
@@ -179,6 +189,7 @@ export default function ClaimDetailPage() {
               <TextArea
                 label={claim.isEarlyClaim ? 'Review note (20+ chars required for early claim)' : 'Review note / reason'}
                 value={reviewNote}
+                error={fields.reviewNote}
                 onChange={(e) => setReviewNote(e.target.value)}
               />
               <div className="flex flex-wrap gap-3">

@@ -83,10 +83,16 @@ export default function RegisterPage() {
             { value: 'AGENT', label: 'Agent' },
           ]}
         />
-        <TextArea label="Message (optional)" value={message} onChange={(e) => setMessage(e.target.value)} />
+        <TextArea label="Message (optional)" value={message} onChange={(e) => setMessage(e.target.value)} error={fields.message} />
         <Button type="submit" loading={mutation.isPending} className="w-full">
           Submit access request
         </Button>
+        <p className="text-center text-sm text-black/75">
+          Already have an account?{' '}
+          <Link href="/login" className="font-bold text-[#2B4EFF] hover:underline">
+            Sign in
+          </Link>
+        </p>
       </form>
     </Card>
   );

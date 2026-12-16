@@ -3,11 +3,11 @@ import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/apiClient';
 import { formatDate, formatINR } from '@/lib/format';
-import { Card, Skeleton, StatCard, StatusChip } from '@/components/ui';
+import { Button, Card, EmptyState, Skeleton, StatCard, StatusChip } from '@/components/ui';
 
 export default function PolicyOverviewPage() {
   const { id } = useParams();
-  const { data: p, isLoading, isError, error } = useQuery({
+  const { data: p, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['policies', id],
     queryFn: () => apiFetch(`/policies/${id}`),
   });
@@ -15,9 +15,11 @@ export default function PolicyOverviewPage() {
   if (isLoading) return <Skeleton className="h-64" />;
   if (isError || !p) {
     return (
-      <Card title="Policy not found">
-        <p className="text-sm text-black/75">{error?.message || 'Unable to load policy.'}</p>
-      </Card>
+      <EmptyState
+        title="Policy not found"
+        description={error?.message || 'Unable to load policy.'}
+        action={<Button size="sm" variant="secondary" onClick={() => refetch()}>Retry</Button>}
+      />
     );
   }
 

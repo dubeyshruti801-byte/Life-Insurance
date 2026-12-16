@@ -10,6 +10,7 @@ import { validate } from '../src/middleware/validateMiddleware.js';
 import { signJwt } from '../src/utils/jwt.js';
 import { runForeclosureJob } from '../src/jobs/foreclosureJob.js';
 import { escapeCsvCell } from '../src/services/reportService.js';
+import { computePolicySurrenderSnapshot } from '../src/services/surrenderService.js';
 
 /**
  * Stateful in-memory MySQL query router for deterministic Part 3 integration tests
@@ -1059,4 +1060,32 @@ test('CR-04 JWT checks live isActive, validate query preserves Express 5 getter,
   const closedLoan = loanList.body.data.items.find((l) => l.id === 50);
   assert.strictEqual(closedLoan.principalRequested, 25000);
   assert.strictEqual(closedLoan.principalApproved, 20000);
+});
+
+test('CR-05 computePolicySurrenderSnapshot normalizes DECIMAL loan strings & nullable interestAccruedUpto', async () => {
+  mockDb.state.loans.push({
+    id: 51,
+    policyId: 1,
+    principalRequested: '10000.00',
+    principalApproved: '10000.00',
+    principalOutstanding: '10000.00',
+    interestOutstanding: '50.00',
+    interestAccruedUpto: null,
+    disbursedDate: '2026-12-06',
+    status: 'APPROVED',
+  });
+  const policyRow = {
+    id: 1,
+    planType: 'ENDOWMENT',
+    bonusRatePer1000: 45,
+    sumAssured: 1000000,
+    termYears: 20,
+    paymentMode: 'YEARLY',
+    status: 'IN_FORCE',
+  };
+  const snap = await computePolicySurrenderSnapshot(pool, policyRow, '2026-12-16');
+  assert.strictEqual(typeof snap.accruedLoan.principalOutstanding, 'number');
+  assert.strictEqual(snap.accruedLoan.principalOutstanding, 10000);
+  assert.ok(snap.loanOutstanding > 10050);
+  assert.strictEqual(typeof snap.netPayable, 'number');
 });

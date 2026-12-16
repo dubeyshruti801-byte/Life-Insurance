@@ -10,6 +10,7 @@ export default function UsersPage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [role, setRole] = useState('');
+  const [page, setPage] = useState(1);
   const [openCreate, setOpenCreate] = useState(false);
 
   const [fullName, setFullName] = useState('');
@@ -21,11 +22,11 @@ export default function UsersPage() {
   const [errMsg, setErrMsg] = useState('');
   const [fields, setFields] = useState({});
 
-  const qs = new URLSearchParams();
+  const qs = new URLSearchParams({ page: String(page), limit: '20' });
   if (search) qs.set('search', search);
   if (role) qs.set('role', role);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['users', qs.toString()],
     queryFn: () => apiFetch(`/users?${qs.toString()}`),
   });
@@ -58,6 +59,7 @@ export default function UsersPage() {
       push('User status updated.', 'mint');
       queryClient.invalidateQueries({ queryKey: ['users'] });
     },
+    onError: (err) => push(err.message || 'Could not update user status.', 'coral'),
   });
 
   const unlockMut = useMutation({
@@ -66,6 +68,7 @@ export default function UsersPage() {
       push('User unlocked.', 'mint');
       queryClient.invalidateQueries({ queryKey: ['users'] });
     },
+    onError: (err) => push(err.message || 'Could not unlock user.', 'coral'),
   });
 
   const columns = [
@@ -106,7 +109,15 @@ export default function UsersPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-2xl sm:text-3xl font-extrabold">Users</h1>
-        <Button onClick={() => setOpenCreate(true)}>Create user</Button>
+        <Button
+          onClick={() => {
+            setErrMsg('');
+            setFields({});
+            setOpenCreate(true);
+          }}
+        >
+          Create user
+        </Button>
       </div>
 
       <Card>
@@ -114,7 +125,10 @@ export default function UsersPage() {
           <Select
             label="Role"
             value={role}
-            onChange={(e) => setRole(e.target.value)}
+            onChange={(e) => {
+              setRole(e.target.value);
+              setPage(1);
+            }}
             options={[
               { value: '', label: 'All roles' },
               { value: 'ADMIN', label: 'Admin' },
@@ -128,8 +142,25 @@ export default function UsersPage() {
         </div>
         {isLoading ? (
           <Skeleton className="h-48" />
+        ) : isError ? (
+          <div className="rounded-[18px] nb-border bg-[#FF5C5C]/20 p-4 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm font-semibold">{error?.message || 'Failed to load users.'}</span>
+            <Button size="sm" variant="secondary" onClick={() => refetch()}>Retry</Button>
+          </div>
         ) : (
-          <DataTable columns={columns} rows={data?.items || []} search={search} onSearchChange={setSearch} />
+          <DataTable
+            columns={columns}
+            rows={data?.items || []}
+            search={search}
+            onSearchChange={(v) => {
+              setSearch(v);
+              setPage(1);
+            }}
+            page={page}
+            limit={data?.limit || 20}
+            total={data?.total || 0}
+            onPageChange={setPage}
+          />
         )}
       </Card>
 

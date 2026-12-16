@@ -24,16 +24,21 @@ export default function LoansQueuePage() {
   const queryClient = useQueryClient();
 
   const [status, setStatus] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
   const [target, setTarget] = useState(null);
   const [decision, setDecision] = useState('APPROVED');
   const [approvedAmount, setApprovedAmount] = useState('');
   const [reason, setReason] = useState('');
   const [modalErr, setModalErr] = useState('');
 
-  const qs = status ? `?status=${status}` : '';
-  const { data, isLoading, isError, error } = useQuery({
-    queryKey: ['loans', qs],
-    queryFn: () => apiFetch(`/loans${qs}`),
+  const params = new URLSearchParams({ page: String(page), limit: '20' });
+  if (status) params.set('status', status);
+  if (search) params.set('search', search);
+
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ['loans', params.toString()],
+    queryFn: () => apiFetch(`/loans?${params.toString()}`),
   });
 
   const decideMut = useMutation({
@@ -50,7 +55,9 @@ export default function LoansQueuePage() {
       push(`Loan ${decision.toLowerCase()}.`, 'mint');
       setTarget(null);
       setReason('');
-      queryClient.invalidateQueries({ queryKey: ['loans'] });
+      for (const key of [['loans'], ['claimsOfficer'], ['policies'], ['dashboard'], ['reports']]) {
+        queryClient.invalidateQueries({ queryKey: key });
+      }
     },
     onError: (err) => setModalErr(err.message || 'Action failed.'),
   });
@@ -66,6 +73,7 @@ export default function LoansQueuePage() {
             ? 'Policy loan service is currently unavailable.'
             : error?.message
         }
+        action={!is501 ? <Button size="sm" variant="secondary" onClick={() => refetch()}>Retry</Button> : undefined}
       />
     );
   }
@@ -82,10 +90,10 @@ export default function LoansQueuePage() {
         </Link>
       ),
     },
+    { key: 'proposerName', label: 'Customer' },
     { key: 'principalRequested', label: 'Requested', type: 'money' },
     { key: 'principalApproved', label: 'Approved', type: 'money' },
-    { key: 'principalOutstanding', label: 'Principal Due', type: 'money' },
-    { key: 'interestOutstanding', label: 'Interest Due', type: 'money' },
+    { key: 'totalOutstanding', label: 'Total Due', type: 'money' },
     {
       key: 'status',
       label: 'Status',
@@ -141,7 +149,10 @@ export default function LoansQueuePage() {
           <Select
             label="Status"
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(1);
+            }}
             options={[
               { value: '', label: 'All statuses' },
               { value: 'REQUESTED', label: 'Requested' },
@@ -152,7 +163,20 @@ export default function LoansQueuePage() {
             ]}
           />
         </div>
-        <DataTable columns={columns} rows={data?.items || []} />
+        <DataTable
+          columns={columns}
+          rows={data?.items || []}
+          search={search}
+          onSearchChange={(val) => {
+            setSearch(val);
+            setPage(1);
+          }}
+          searchPlaceholder="Search policy # or customer..."
+          page={page}
+          limit={data?.limit || 20}
+          total={data?.total || 0}
+          onPageChange={setPage}
+        />
       </Card>
 
       <Modal

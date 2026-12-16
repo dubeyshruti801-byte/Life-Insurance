@@ -3,7 +3,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/apiClient';
-import { Card, DataTable, Select, Skeleton, StatusChip } from '@/components/ui';
+import { Button, Card, DataTable, Select, Skeleton, StatusChip } from '@/components/ui';
 
 export default function PoliciesPage() {
   const [status, setStatus] = useState('');
@@ -16,7 +16,7 @@ export default function PoliciesPage() {
   if (planId) qs.set('planId', planId);
   if (search) qs.set('search', search);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['policies', qs.toString()],
     queryFn: () => apiFetch(`/policies?${qs.toString()}`),
   });
@@ -79,6 +79,11 @@ export default function PoliciesPage() {
 
         {isLoading ? (
           <Skeleton className="h-56" />
+        ) : isError ? (
+          <div className="rounded-[18px] nb-border bg-[#FF5C5C]/20 p-4 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm font-semibold">{error?.message || 'Failed to load policies.'}</span>
+            <Button size="sm" variant="secondary" onClick={() => refetch()}>Retry</Button>
+          </div>
         ) : (
           <DataTable
             columns={columns}

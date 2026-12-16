@@ -1,10 +1,10 @@
 'use client';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/apiClient';
 import { usePortalUser } from '../layout';
-import { Card, DataTable, DateField, EmptyState, Select, Skeleton, Tabs, useToast } from '@/components/ui';
+import { Button, Card, DataTable, DateField, EmptyState, Select, Skeleton, Tabs, useToast } from '@/components/ui';
 
 const REPORT_TYPES = [
   { key: 'premiumDue', label: 'Premium Due' },
@@ -18,11 +18,19 @@ function ReportsInner() {
   const params = useSearchParams();
   const { user } = usePortalUser();
   const { push } = useToast();
-  const [type, setType] = useState(params.get('type') || 'premiumDue');
+  const paramType = params.get('type');
+  const validParamType = REPORT_TYPES.some((r) => r.key === paramType) ? paramType : 'premiumDue';
+  const [type, setType] = useState(validParamType);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [planId, setPlanId] = useState('');
   const [agentId, setAgentId] = useState('');
+
+  useEffect(() => {
+    if (paramType && REPORT_TYPES.some((r) => r.key === paramType)) {
+      setType(paramType);
+    }
+  }, [paramType]);
 
   const qs = new URLSearchParams();
   if (from) qs.set('from', from);
@@ -30,7 +38,7 @@ function ReportsInner() {
   if (planId) qs.set('planId', planId);
   if (agentId) qs.set('agentId', agentId);
 
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['reports', type, qs.toString()],
     queryFn: () => apiFetch(`/reports/${type}?${qs.toString()}`),
   });
@@ -109,14 +117,34 @@ function ReportsInner() {
           <EmptyState
             title={error?.status === 501 ? 'Report unavailable' : 'Could not load report'}
             description={error?.message || 'Unable to load report.'}
+            action={error?.status !== 501 ? <Button size="sm" variant="secondary" onClick={() => refetch()}>Retry</Button> : undefined}
           />
         ) : (
-          <DataTable
-            columns={data.columns || []}
-            rows={data.rows || []}
-            totals={data.totals || null}
-            onExport={exportCsv}
-          />
+          <div className="space-y-4">
+            {data?.totals && (
+              <div className="flex flex-wrap gap-2 text-xs font-bold">
+                <span className="rounded-full nb-border bg-[#EEF3FF] px-3 py-1">
+                  Records: {data.totals.count ?? (data.rows || []).length}
+                </span>
+                {typeof data.totals.lapsedCount === 'number' && (
+                  <span className="rounded-full nb-border bg-[#FF5C5C]/25 px-3 py-1">
+                    Lapsed: {data.totals.lapsedCount}
+                  </span>
+                )}
+                {typeof data.totals.revivedCount === 'number' && (
+                  <span className="rounded-full nb-border bg-[#2EE6A6]/35 px-3 py-1">
+                    Revived: {data.totals.revivedCount}
+                  </span>
+                )}
+              </div>
+            )}
+            <DataTable
+              columns={data.columns || []}
+              rows={data.rows || []}
+              totals={data.totals || null}
+              onExport={exportCsv}
+            />
+          </div>
         )}
       </Card>
     </div>

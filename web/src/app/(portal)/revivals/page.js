@@ -57,7 +57,9 @@ export default function RevivalsQueuePage() {
       push(`Revival ${decisionType.toLowerCase()}.`, 'mint');
       setDecisionTarget(null);
       setDecisionReason('');
-      queryClient.invalidateQueries({ queryKey: ['revivals'] });
+      for (const key of [['revivals'], ['uw'], ['cashier'], ['policies'], ['dashboard']]) {
+        queryClient.invalidateQueries({ queryKey: key });
+      }
     },
     onError: (err) => setModalErr(err.message || 'Action failed.'),
   });
@@ -75,7 +77,9 @@ export default function RevivalsQueuePage() {
     onSuccess: (res) => {
       push(`Policy revived! Receipt ${res.receiptNumber} issued.`, 'mint');
       setPayTarget(null);
-      queryClient.invalidateQueries({ queryKey: ['revivals'] });
+      for (const key of [['revivals'], ['policies'], ['installments'], ['receipts'], ['uw'], ['cashier'], ['customer'], ['dashboard'], ['reports']]) {
+        queryClient.invalidateQueries({ queryKey: key });
+      }
     },
     onError: (err) => setModalErr(err.message || 'Payment failed.'),
   });

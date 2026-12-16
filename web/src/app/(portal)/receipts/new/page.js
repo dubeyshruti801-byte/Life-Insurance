@@ -32,7 +32,7 @@ function RecordPaymentInner() {
   const [fields, setFields] = useState({});
 
   // Load due instalments to populate active in-force policy list & due schedule
-  const { data: duesData, isLoading: loadingDues } = useQuery({
+  const { data: duesData, isLoading: loadingDues, isError: duesErr, error: duesErrObj, refetch: refetchDues } = useQuery({
     queryKey: ['installments', 'for-payment'],
     queryFn: () => apiFetch('/installments?status=DUE&limit=100'),
   });
@@ -77,8 +77,9 @@ function RecordPaymentInner() {
       }),
     onSuccess: (res) => {
       push(`Receipt ${res.receiptNumber} recorded!`, 'mint');
-      queryClient.invalidateQueries({ queryKey: ['installments'] });
-      queryClient.invalidateQueries({ queryKey: ['receipts'] });
+      for (const key of [['installments'], ['receipts'], ['policies'], ['cashier'], ['agent'], ['customer'], ['dashboard'], ['reports']]) {
+        queryClient.invalidateQueries({ queryKey: key });
+      }
       router.push(`/receipts/${res.id}`);
     },
     onError: (err) => {
@@ -109,6 +110,11 @@ function RecordPaymentInner() {
       <Card>
         {loadingDues ? (
           <Skeleton className="h-48" />
+        ) : duesErr ? (
+          <div className="rounded-[18px] nb-border bg-[#FF5C5C]/20 p-4 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm font-semibold">{duesErrObj?.message || 'Could not load due instalments.'}</span>
+            <Button size="sm" variant="secondary" onClick={() => refetchDues()}>Retry</Button>
+          </div>
         ) : (
           <form onSubmit={onSubmit} className="space-y-4">
             {error && (

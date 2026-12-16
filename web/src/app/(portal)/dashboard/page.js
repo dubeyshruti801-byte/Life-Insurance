@@ -3,22 +3,27 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { FileText, IndianRupee, AlertCircle, ShieldAlert, Skull, Landmark } from 'lucide-react';
 import { apiFetch } from '@/lib/apiClient';
-import { Card, EmptyState, Skeleton, StatCard, TextField } from '@/components/ui';
+import { Button, Card, EmptyState, Skeleton, StatCard, TextField } from '@/components/ui';
 
 export default function DashboardPage() {
   const [month, setMonth] = useState(() => new Date().toISOString().slice(0, 7));
 
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['dashboard', month],
     queryFn: () => apiFetch(`/dashboard?month=${month}`),
   });
 
   if (isLoading) return <Skeleton className="h-56" />;
-  if (isError) {
+  if (isError || !data) {
     return (
       <EmptyState
         title={error?.status === 501 ? 'Dashboard unavailable' : 'Could not load dashboard'}
         description={error?.message || 'Unable to load dashboard metrics.'}
+        action={
+          <Button size="sm" variant="secondary" onClick={() => refetch()}>
+            Retry
+          </Button>
+        }
       />
     );
   }

@@ -31,6 +31,7 @@ export function StatCard({ label, value, isMoney = false, href, icon: Icon, tone
 
   const tones = {
     surface: 'bg-white',
+    paper: 'bg-[#EEF3FF]',
     mint: 'bg-[#2EE6A6]',
     marigold: 'bg-[#FFC229]',
     lilac: 'bg-[#BBA6FF]',

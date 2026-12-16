@@ -71,13 +71,22 @@ export default function AdminPlansPage() {
       push('Plan status updated.', 'mint');
       queryClient.invalidateQueries({ queryKey: ['plans'] });
     },
+    onError: (err) => push(err.message || 'Could not update plan status.', 'coral'),
   });
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-2xl sm:text-3xl font-extrabold">Insurance Plans</h1>
-        <Button onClick={() => setOpen(true)}>Create plan</Button>
+        <Button
+          onClick={() => {
+            setErrMsg('');
+            setFields({});
+            setOpen(true);
+          }}
+        >
+          Create plan
+        </Button>
       </div>
 
       {isLoading ? (

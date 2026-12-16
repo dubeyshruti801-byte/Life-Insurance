@@ -30,7 +30,7 @@ export default function PolicyLoanPage() {
   const [repayRef, setRepayRef] = useState('');
   const [formErr, setFormErr] = useState('');
 
-  const { data: elig, isLoading, isError, error } = useQuery({
+  const { data: elig, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['loans', 'eligibility', id],
     queryFn: () => apiFetch(`/loans/eligibility/${id}`),
   });
@@ -41,6 +41,17 @@ export default function PolicyLoanPage() {
     queryFn: () => apiFetch(`/loans/${elig.openLoanId}`),
   });
 
+  const { data: loanHistoryData } = useQuery({
+    queryKey: ['loans', 'policy', id],
+    queryFn: () => apiFetch(`/loans?policyId=${id}`),
+  });
+
+  const invalidateLoanQueries = () => {
+    for (const key of [['loans'], ['claimsOfficer'], ['policies'], ['dashboard'], ['reports']]) {
+      queryClient.invalidateQueries({ queryKey: key });
+    }
+  };
+
   const requestMut = useMutation({
     mutationFn: () =>
       apiFetch('/loans', {
@@ -50,7 +61,7 @@ export default function PolicyLoanPage() {
     onSuccess: () => {
       push('Loan request submitted.', 'mint');
       setLoanAmount('');
-      queryClient.invalidateQueries({ queryKey: ['loans'] });
+      invalidateLoanQueries();
     },
     onError: (err) => setFormErr(err.message || 'Could not request loan.'),
   });
@@ -69,7 +80,7 @@ export default function PolicyLoanPage() {
       push('Loan repayment recorded.', 'mint');
       setRepayAmount('');
       setRepayRef('');
-      queryClient.invalidateQueries({ queryKey: ['loans'] });
+      invalidateLoanQueries();
     },
     onError: (err) => setFormErr(err.message || 'Repayment failed.'),
   });
@@ -85,9 +96,12 @@ export default function PolicyLoanPage() {
             ? 'Policy loan service is currently unavailable.'
             : error?.message || 'Unable to check loan eligibility.'
         }
+        action={!is501 ? <Button size="sm" variant="secondary" onClick={() => refetch()}>Retry</Button> : undefined}
       />
     );
   }
+
+  const loanHistory = (loanHistoryData?.items || []).filter((l) => l.id !== elig?.openLoanId);
 
   const isCustomer = user?.role === 'CUSTOMER';
   const canRepay = ['CUSTOMER', 'CASHIER'].includes(user?.role);
@@ -115,7 +129,7 @@ export default function PolicyLoanPage() {
                 requestMut.mutate();
               }}
               loading={requestMut.isPending}
-              disabled={!loanAmount}
+              disabled={!loanAmount || Number(loanAmount) <= 0}
             >
               Request loan
             </Button>
@@ -157,7 +171,7 @@ export default function PolicyLoanPage() {
                   repayMut.mutate();
                 }}
                 loading={repayMut.isPending}
-                disabled={!repayAmount}
+                disabled={!repayAmount || Number(repayAmount) <= 0}
               >
                 Record repayment
               </Button>
@@ -186,6 +200,24 @@ export default function PolicyLoanPage() {
               </div>
             </div>
           )}
+        </Card>
+      )}
+
+      {loanHistory.length > 0 && (
+        <Card title="Previous Policy Loans">
+          <div className="space-y-2.5">
+            {loanHistory.map((l) => (
+              <div key={l.id} className="rounded-[16px] nb-border bg-white p-3.5 flex flex-wrap items-center justify-between gap-2 text-sm">
+                <div>
+                  <div className="font-bold">Loan #{l.id}</div>
+                  <div className="text-xs text-black/65">
+                    Requested {formatINR(l.principalRequested)} · Approved {l.principalApproved != null ? formatINR(l.principalApproved) : '—'}
+                  </div>
+                </div>
+                <StatusChip status={l.status} />
+              </div>
+            ))}
+          </div>
         </Card>
       )}
     </div>

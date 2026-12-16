@@ -7,20 +7,14 @@ import { formatDate, formatINR } from '@/lib/format';
 import { Button, Card, EmptyState, Skeleton, StatCard, StatusChip } from '@/components/ui';
 
 export default function CustomerHomePage() {
-  const { data: duesData, isLoading: loadingDues } = useQuery({
+  const { data: duesData, isLoading: loadingDues, isError: duesError, error: duesErrObj, refetch: refetchDues } = useQuery({
     queryKey: ['customer', 'dues'],
     queryFn: () => apiFetch('/installments?status=DUE&limit=20'),
   });
 
-  const { data: policiesData, isLoading: loadingPolicies } = useQuery({
+  const { data: policiesData, isLoading: loadingPolicies, isError: policiesError, error: policiesErrObj, refetch: refetchPolicies } = useQuery({
     queryKey: ['customer', 'policies'],
-    queryFn: async () => {
-      try {
-        return await apiFetch('/policies?limit=20', { skipAuthRedirect: true });
-      } catch {
-        return { items: [], unavailable: true };
-      }
-    },
+    queryFn: () => apiFetch('/policies?limit=20'),
   });
 
   const dues = duesData?.items || [];
@@ -42,7 +36,7 @@ export default function CustomerHomePage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <StatCard
           label="My Policies"
-          value={policiesData?.unavailable ? '—' : policies.length}
+          value={policiesError ? '—' : policiesData?.total ?? policies.length}
           icon={Shield}
           tone="mint"
           href="/policies"
@@ -56,16 +50,17 @@ export default function CustomerHomePage() {
           hint={nextDue ? `${nextDue.policyNumber} due ${formatDate(nextDue.dueDate)}` : 'No dues'}
           href="/installments"
         />
-        <StatCard label="Due Instalments" value={dues.length} icon={Receipt} tone="lilac" href="/installments" />
+        <StatCard label="Due Instalments" value={duesError ? '—' : duesData?.total ?? dues.length} icon={Receipt} tone="lilac" href="/installments" />
       </div>
 
       <Card title="My Policies" action={<Link href="/policies" className="text-sm font-bold text-[#2B4EFF] hover:underline">All policies</Link>}>
         {loadingPolicies ? (
           <Skeleton className="h-40" />
-        ) : policiesData?.unavailable ? (
+        ) : policiesError ? (
           <EmptyState
             title="Could not load policies"
-            description="Policy details are temporarily unavailable. You can still review upcoming dues below."
+            description={policiesErrObj?.message || 'Policy details are temporarily unavailable.'}
+            action={<Button size="sm" variant="secondary" onClick={() => refetchPolicies()}>Retry</Button>}
           />
         ) : !policies.length ? (
           <EmptyState title="No policies yet" description="Contact your agent to start a new proposal." />
@@ -84,6 +79,11 @@ export default function CustomerHomePage() {
                   <Link href={`/policies/${p.id}/overview`}>
                     <Button size="sm" variant="secondary">Overview</Button>
                   </Link>
+                  {p.status === 'LAPSED' && (
+                    <Link href={`/policies/${p.id}/revival`}>
+                      <Button size="sm" variant="accent">Revive</Button>
+                    </Link>
+                  )}
                   <Link href={`/policies/${p.id}/maturity`}>
                     <Button size="sm" variant="secondary">Maturity</Button>
                   </Link>
@@ -103,21 +103,28 @@ export default function CustomerHomePage() {
       <Card title="Upcoming Dues" action={<Link href="/installments" className="text-sm font-bold text-[#2B4EFF] hover:underline">View due list</Link>}>
         {loadingDues ? (
           <Skeleton className="h-32" />
+        ) : duesError ? (
+          <div className="rounded-[18px] nb-border bg-[#FF5C5C]/20 p-4 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm font-semibold">{duesErrObj?.message || 'Could not load due instalments.'}</span>
+            <Button size="sm" variant="secondary" onClick={() => refetchDues()}>Retry</Button>
+          </div>
         ) : !dues.length ? (
           <EmptyState title="All caught up" description="You have no due instalments." />
         ) : (
           <div className="space-y-2.5">
             {dues.slice(0, 5).map((d) => (
-              <div key={d.id} className="rounded-[16px] nb-border bg-white p-3.5 flex items-center justify-between gap-3">
-                <div>
-                  <div className="font-bold">{d.policyNumber} · Instalment #{d.installmentNumber}</div>
-                  <div className="text-xs text-black/65">Due {formatDate(d.dueDate)}</div>
+              <Link key={d.id} href={`/policies/${d.policyId}/schedule`} className="block rounded-[16px] nb-border bg-white p-3.5 hover:bg-[#EEF3FF] transition-colors">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+                  <div className="min-w-0">
+                    <div className="font-bold break-words">{d.policyNumber} · Instalment #{d.installmentNumber}</div>
+                    <div className="text-xs text-black/65">Due {formatDate(d.dueDate)}</div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0">
+                    <StatusChip status={d.lapseRisk} />
+                    <span className="font-bold tabular-money">{formatINR(d.amount)}</span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <StatusChip status={d.lapseRisk} />
-                  <span className="font-bold tabular-money">{formatINR(d.amount)}</span>
-                </div>
-              </div>
+              </Link>
             ))}
           </div>
         )}

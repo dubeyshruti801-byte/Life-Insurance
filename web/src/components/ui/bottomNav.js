@@ -6,11 +6,14 @@ import { MoreHorizontal } from 'lucide-react';
 export function BottomNav({ items = [], onMoreClick }) {
   const pathname = usePathname();
   const primary = items.slice(0, 4);
+  const activeHref = items
+    .filter((item) => pathname === item.href || (item.href !== '/' && pathname.startsWith(`${item.href}/`)))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
   return (
     <nav className="fixed bottom-0 inset-x-0 z-30 flex sm:hidden items-center justify-around gap-1 border-t-3 border-black bg-white px-1.5 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
       {primary.map((item) => {
-        const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+        const active = item.href === activeHref;
         const Icon = item.icon;
         return (
           <Link

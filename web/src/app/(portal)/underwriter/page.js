@@ -3,24 +3,29 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { FileText, Clock, CheckCircle2, RefreshCw } from 'lucide-react';
 import { apiFetch } from '@/lib/apiClient';
-import { Button, Card, Skeleton, StatCard, StatusChip } from '@/components/ui';
+import { Button, Card, EmptyState, Skeleton, StatCard, StatusChip } from '@/components/ui';
 
 export default function UnderwriterHomePage() {
-  const { data: propsData, isLoading } = useQuery({
-    queryKey: ['uw', 'proposals'],
-    queryFn: () => apiFetch('/proposals?limit=50'),
+  const { data: pendingData, isLoading: loadingPending, isError: pendingErr, error: pendingErrObj, refetch: refetchPending } = useQuery({
+    queryKey: ['uw', 'proposals', 'PENDING'],
+    queryFn: () => apiFetch('/proposals?status=PENDING&limit=1'),
   });
 
-  const { data: revivalsData } = useQuery({
+  const { data: approvedData, isLoading: loadingApproved, isError: approvedErr, error: approvedErrObj, refetch: refetchApproved } = useQuery({
+    queryKey: ['uw', 'proposals', 'APPROVED'],
+    queryFn: () => apiFetch('/proposals?status=APPROVED&limit=100'),
+  });
+
+  const { data: revivalsData, isError: revErr } = useQuery({
     queryKey: ['uw', 'revivals'],
-    queryFn: () => apiFetch('/revivals?status=PENDING&limit=20'),
+    queryFn: () => apiFetch('/revivals?status=PENDING&limit=1'),
   });
 
-  const proposals = propsData?.items || [];
-  const pending = proposals.filter((p) => p.status === 'PENDING');
-  const awaitingReceipt = proposals.filter((p) => p.status === 'APPROVED' && !p.firstReceiptId);
-  const readyToIssue = proposals.filter((p) => p.status === 'APPROVED' && p.firstReceiptId);
-  const pendingRevivals = revivalsData?.items || [];
+  const approvedProposals = approvedData?.items || [];
+  const awaitingReceipt = approvedProposals.filter((p) => !p.firstReceiptId);
+  const readyToIssue = approvedProposals.filter((p) => p.firstReceiptId);
+  const isLoading = loadingPending || loadingApproved;
+  const isError = pendingErr || approvedErr;
 
   return (
     <div className="space-y-6">
@@ -34,12 +39,29 @@ export default function UnderwriterHomePage() {
 
       {isLoading ? (
         <Skeleton className="h-36" />
+      ) : isError ? (
+        <EmptyState
+          title="Could not load underwriter queue"
+          description={pendingErrObj?.message || approvedErrObj?.message || 'Unable to load proposals.'}
+          action={
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                refetchPending();
+                refetchApproved();
+              }}
+            >
+              Retry
+            </Button>
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-          <StatCard label="Pending Proposals" value={pending.length} icon={FileText} tone="marigold" href="/proposals?status=PENDING" />
+          <StatCard label="Pending Proposals" value={pendingData?.total ?? 0} icon={FileText} tone="marigold" href="/proposals?status=PENDING" />
           <StatCard label="Awaiting First Receipt" value={awaitingReceipt.length} icon={Clock} tone="lilac" href="/proposals?status=APPROVED" />
           <StatCard label="Ready to Issue" value={readyToIssue.length} icon={CheckCircle2} tone="mint" href="/proposals?status=APPROVED" />
-          <StatCard label="Pending Revivals" value={pendingRevivals.length} icon={RefreshCw} tone="coral" href="/revivals" />
+          <StatCard label="Pending Revivals" value={revErr ? '—' : revivalsData?.total ?? 0} icon={RefreshCw} tone="coral" href="/revivals" />
         </div>
       )}
 
