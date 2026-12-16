@@ -9,6 +9,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:life_insurance_app/core/network/api_client.dart';
 import 'package:life_insurance_app/core/network/api_providers.dart';
 import 'package:life_insurance_app/core/network/token_storage.dart';
+import 'package:life_insurance_app/core/router/app_router.dart';
 import 'package:life_insurance_app/core/theme/nb_theme.dart';
 import 'package:life_insurance_app/core/theme/nb_tokens.dart';
 import 'package:life_insurance_app/features/auth/data/auth_models.dart';
@@ -935,6 +936,8 @@ void main() {
     expect(find.text('Request portal access'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  _registerFullWorkflowTests(buildApp);
 }
 
 class _NoListNextDueAdapter extends _ApiTestAdapter {
@@ -1015,6 +1018,303 @@ class _PendingRevivalAdapter extends _ApiTestAdapter {
           Headers.contentTypeHeader: [Headers.jsonContentType],
         },
       );
+    }
+    return super.fetch(options, requestStream, cancelFuture);
+  }
+}
+
+void _registerFullWorkflowTests(
+  Widget Function(Widget, _ApiTestAdapter, {AuthUser? user, Size size})
+      buildApp,
+) {
+  testWidgets(
+      '4-step NewProposalWizard, ProposalDetail, RecordPayment, RegisterClaim & DueList SMS/segments work end-to-end',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final adapter = _FullWorkflowAdapter();
+    final agent = AuthUser(
+      id: 3,
+      fullName: 'Agent One',
+      email: 'agent1@demo.in',
+      roleRaw: 'AGENT',
+    );
+
+    Future<void> scrollAndTap(Finder finder) async {
+      await tester.scrollUntilVisible(
+        finder,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> enterByLabel(String label, String text) async {
+      final field = find.descendant(
+        of: find.widgetWithText(NbTextField, label),
+        matching: find.byType(TextFormField),
+      );
+      await tester.scrollUntilVisible(
+        field,
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(field, text);
+      await tester.pumpAndSettle();
+    }
+
+    // 1. Complete 4-step Proposal Wizard -> PR000012
+    await tester.pumpWidget(
+      buildApp(
+        const NewProposalWizardScreen(
+          initialQuoteData: {
+            'dob': '1995-05-01',
+            'sumAssured': '1000000',
+            'termYears': 20,
+            'paymentMode': 'YEARLY',
+          },
+        ),
+        adapter,
+        user: agent,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await enterByLabel('Full name', 'Rohan Verma');
+    await enterByLabel('Mobile (10 digits)', '9876501234');
+    // Leave Email (optional) blank to verify Zod optional-email compatibility
+    await enterByLabel('PAN (e.g. ABCDE1234F)', 'ABCDE9999F');
+    await enterByLabel('Address', '10 MG Road, Bengaluru');
+    await enterByLabel('Occupation', 'Architect');
+    await scrollAndTap(find.text('Next: Plan & Quote'));
+
+    expect(find.text('2. Plan & live quote'), findsOneWidget);
+    await scrollAndTap(find.text('Next: Nominees'));
+
+    expect(find.text('Nominee share total (BR-05)'), findsOneWidget);
+    await enterByLabel('Nominee full name', 'Kavita Verma');
+    await enterByLabel('Share %', '100');
+    await scrollAndTap(find.text('Next: Review'));
+
+    expect(find.text('4. Review & submit'), findsOneWidget);
+    await scrollAndTap(find.text('Submit proposal'));
+
+    expect(adapter.pathsCalled, contains('POST /proposals'));
+    expect(find.text('PR000012'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // 2. ProposalDetail renders flat backend proposer & checked firstReceipt step
+    await tester.pumpWidget(
+      buildApp(const ProposalDetailScreen(proposalId: 4), adapter, user: agent),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('PR000004'), findsOneWidget);
+    expect(find.text('Name: Aarav Sharma'), findsOneWidget);
+    expect(find.text('PAN: ABXXXXX34F'), findsOneWidget);
+    expect(find.byIcon(Icons.check), findsAtLeastNWidgets(3));
+    expect(tester.takeException(), isNull);
+
+    // 3. RecordPayment increments instalments (2x -> ₹8,600.00) & generates RC000009
+    await tester.pumpWidget(
+      buildApp(const RecordPaymentScreen(), adapter, user: agent),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(NbButton, '+'));
+    await tester.pumpAndSettle();
+    expect(find.text('₹8,600.00'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField).first, 'UPI999888');
+    await tester.tap(find.widgetWithText(NbButton, 'Record payment'));
+    await tester.pumpAndSettle();
+    expect(adapter.pathsCalled, contains('POST /receipts'));
+    expect(find.text('RC000009'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // 4. RegisterClaim submits CL000005 and shows backend 'documents' list
+    await tester.pumpWidget(
+      buildApp(const RegisterClaimScreen(), adapter, user: agent),
+    );
+    await tester.pumpAndSettle();
+    await enterByLabel('Cause of death details', 'Natural cardiac event');
+    await scrollAndTap(find.widgetWithText(NbButton, 'Register claim'));
+    expect(adapter.pathsCalled, contains('POST /claims'));
+    expect(find.text('CL000005'), findsOneWidget);
+    expect(find.text('• Claim form'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // 5. DueList switches to My receipts segment cleanly
+    await tester.pumpWidget(
+      buildApp(
+        const Scaffold(
+          body: DueListScreen(embedded: true, showReceiptsSegment: true),
+        ),
+        adapter,
+        user: agent,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('My receipts'));
+    await tester.pumpAndSettle();
+    expect(find.text('RC000001'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('AppRouter enforces role isolation and transitions cleanly',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1440, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final adapter = _FullWorkflowAdapter();
+    final storage = _MemStorage();
+    final dio = Dio(BaseOptions(baseUrl: 'http://localhost:4000/api/v1'));
+    dio.httpClientAdapter = adapter;
+    final client = ApiClient(tokenStorage: storage, dio: dio);
+    final customer = AuthUser(
+      id: 2,
+      fullName: 'Aarav',
+      email: 'customer1@demo.in',
+      roleRaw: 'CUSTOMER',
+    );
+
+    final container = ProviderContainer(
+      overrides: [
+        tokenStorageProvider.overrideWithValue(storage),
+        apiClientProvider.overrideWithValue(client),
+        authProvider.overrideWith(() => _FixedAuthNotifier(customer)),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final router = container.read(appRouterProvider);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MediaQuery(
+          data: const MediaQueryData(
+            size: Size(1440, 900),
+            disableAnimations: true,
+          ),
+          child: MaterialApp.router(
+            theme: buildNbTheme(),
+            routerConfig: router,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Customer trying agent-only route redirects safely to /customer
+    router.go('/proposals/new');
+    await tester.pumpAndSettle();
+    expect(find.text('Hello, Aarav'), findsOneWidget);
+    expect(find.text('Quick actions'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}
+
+class _FullWorkflowAdapter extends _ApiTestAdapter {
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    final p = options.uri.path.replaceFirst('/api/v1', '');
+    if (options.method == 'POST' && p == '/proposals') {
+      pathsCalled.add('POST /proposals');
+      return _json({
+        'success': true,
+        'data': {
+          'id': 12,
+          'proposalNumber': 'PR000012',
+          'status': 'PENDING',
+          'proposerName': 'Rohan Verma',
+          'planName': 'Secure Endowment',
+          'sumAssured': 1000000,
+          'termYears': 20,
+          'paymentMode': 'YEARLY',
+          'installmentPremium': 4300,
+          'annualPremium': 4300,
+          'nominees': [],
+        },
+      });
+    }
+    if (options.method == 'GET' && p == '/proposals/4') {
+      pathsCalled.add('GET /proposals/4');
+      return _json({
+        'success': true,
+        'data': {
+          'id': 4,
+          'proposalNumber': 'PR000004',
+          'status': 'APPROVED',
+          'proposerId': 7,
+          'proposerName': 'Aarav Sharma',
+          'proposerDob': '1996-01-01',
+          'proposerGender': 'MALE',
+          'proposerMobile': '9876543210',
+          'proposerEmail': 'aarav@demo.in',
+          'proposerPan': 'ABCDE1234F',
+          'proposerAddress': 'Pune',
+          'proposerOccupation': 'Engineer',
+          'proposerTobacco': 0,
+          'planName': 'Secure Endowment',
+          'sumAssured': 1000000,
+          'termYears': 20,
+          'paymentMode': 'YEARLY',
+          'installmentPremium': 4300,
+          'annualPremium': 4300,
+          'firstReceipt': {'id': 1, 'receiptNumber': 'RC000001'},
+          'nominees': [],
+        },
+      });
+    }
+    if (options.method == 'POST' && p == '/receipts') {
+      pathsCalled.add('POST /receipts');
+      return _json({
+        'success': true,
+        'data': {
+          'id': 9,
+          'policyId': 1,
+          'policyNumber': 'LI000001',
+          'receiptNumber': 'RC000009',
+          'receiptType': 'PREMIUM',
+          'paymentMethod': 'UPI',
+          'referenceNumber': 'UPI999888',
+          'amount': 8600,
+          'receiptDate': '2026-12-16',
+        },
+      });
+    }
+    if (options.method == 'POST' && p == '/claims') {
+      pathsCalled.add('POST /claims');
+      return _json({
+        'success': true,
+        'data': {
+          'id': 5,
+          'policyId': 1,
+          'claimNumber': 'CL000005',
+          'policyNumber': 'LI000001',
+          'status': 'REGISTERED',
+          'dateOfDeath': '2026-12-10',
+          'causeCategory': 'NATURAL',
+          'causeOfDeath': 'Natural cardiac event',
+          'isEarlyClaim': false,
+          'grossAmount': 1225000,
+          'loanDeducted': 110000,
+          'netPayable': 1115000,
+          'documents': [
+            'Claim form',
+            'Death certificate',
+            'Policy document',
+            'Nominee identity and bank proof',
+          ],
+        },
+      });
     }
     return super.fetch(options, requestStream, cancelFuture);
   }
