@@ -8,6 +8,7 @@ import 'package:life_insurance_app/core/network/token_storage.dart';
 import 'package:life_insurance_app/core/utils/formatters.dart';
 import 'package:life_insurance_app/features/auth/data/auth_models.dart';
 import 'package:life_insurance_app/features/auth/data/auth_repository.dart';
+import 'package:life_insurance_app/features/claims/data/claim_models.dart';
 import 'package:life_insurance_app/features/policies/data/policy_models.dart';
 import 'package:life_insurance_app/features/proposals/data/proposal_models.dart';
 import 'package:life_insurance_app/features/quote/data/quote_models.dart';
@@ -300,6 +301,51 @@ void main() {
       );
       expect(minor.isMinor, isTrue);
       expect(minor.toJson()['appointeeName'], 'Guardian');
+
+      final claim = DeathClaimItem.fromJson({
+        'id': 9,
+        'policyId': 1,
+        'claimNumber': 'CL000009',
+        'policyNumber': 'LI000001',
+        'status': 'REGISTERED',
+        'dateOfDeath': '2026-12-10',
+        'causeCategory': 'ACCIDENT',
+        'causeOfDeath': 'Road accident',
+        'isEarlyClaim': false,
+        'grossAmount': 1000000,
+        'loanDeducted': 110000,
+        'netPayable': 890000,
+        'documents': ['Claim form', 'FIR', 'Post-mortem report'],
+      });
+      expect(claim.loanOutstanding, 110000);
+      expect(claim.requiredDocuments, ['Claim form', 'FIR', 'Post-mortem report']);
+
+      final proposalDetail = ProposalDetail.fromJson({
+        'id': 4,
+        'proposalNumber': 'PR000004',
+        'status': 'APPROVED',
+        'proposerId': 7,
+        'proposerName': 'Aarav Sharma',
+        'proposerDob': '1996-01-01',
+        'proposerGender': 'MALE',
+        'proposerMobile': '9876543210',
+        'proposerEmail': 'aarav@demo.in',
+        'proposerPan': 'ABCDE1234F',
+        'proposerAddress': 'Pune',
+        'proposerOccupation': 'Engineer',
+        'proposerTobacco': 0,
+        'planName': 'Secure Endowment',
+        'sumAssured': 1000000,
+        'termYears': 20,
+        'paymentMode': 'YEARLY',
+        'installmentPremium': 4300,
+        'annualPremium': 4300,
+        'firstReceipt': {'id': 1, 'receiptNumber': 'RC000001'},
+        'nominees': [],
+      });
+      expect(proposalDetail.summary.hasFirstReceipt, isTrue);
+      expect(proposalDetail.proposer?.fullName, 'Aarav Sharma');
+      expect(proposalDetail.proposer?.pan, 'ABCDE1234F');
     });
   });
 }

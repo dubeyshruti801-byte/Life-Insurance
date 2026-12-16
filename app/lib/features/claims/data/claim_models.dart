@@ -85,9 +85,10 @@ class DeathClaimItem {
           .whereType<Map>()
           .map((e) => ClaimPayoutPreview.fromJson(Map<String, dynamic>.from(e)))
           .toList(),
-      requiredDocuments: (json['requiredDocuments'] as List? ?? const [])
-          .map((e) => e.toString())
-          .toList(),
+      requiredDocuments:
+          ((json['requiredDocuments'] ?? json['documents']) as List? ?? const [])
+              .map((e) => e.toString())
+              .toList(),
     );
   }
 }

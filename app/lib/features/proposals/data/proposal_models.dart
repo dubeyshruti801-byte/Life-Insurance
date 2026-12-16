@@ -154,7 +154,8 @@ class ProposalSummary {
       createdAt: json['createdAt']?.toString(),
       policyId: json['policyId'] != null ? NbFormatters.toInt(json['policyId']) : null,
       hasFirstReceipt: json['hasFirstReceipt'] == true ||
-          json['firstReceiptId'] != null,
+          json['firstReceiptId'] != null ||
+          json['firstReceipt'] != null,
     );
   }
 }
@@ -176,13 +177,29 @@ class ProposalDetail {
     final rawNominees = json['nominees'] is List
         ? json['nominees'] as List
         : const [];
+    final nestedProposer = json['proposer'] is Map
+        ? ProposerSummary.fromJson(
+            Map<String, dynamic>.from(json['proposer'] as Map),
+          )
+        : (json['proposerName'] != null
+            ? ProposerSummary(
+                id: NbFormatters.toInt(json['proposerId']),
+                fullName: json['proposerName']?.toString() ?? '',
+                dateOfBirth: json['proposerDob']?.toString() ?? '',
+                gender: json['proposerGender']?.toString() ?? '',
+                mobile: json['proposerMobile']?.toString() ?? '',
+                email: json['proposerEmail']?.toString() ?? '',
+                pan: json['proposerPan']?.toString() ?? '',
+                address: json['proposerAddress']?.toString() ?? '',
+                occupation: json['proposerOccupation']?.toString() ?? '',
+                tobaccoUse: json['proposerTobacco'] == true ||
+                    json['proposerTobacco'] == 1,
+              )
+            : null);
+
     return ProposalDetail(
       summary: ProposalSummary.fromJson(json),
-      proposer: json['proposer'] is Map
-          ? ProposerSummary.fromJson(
-              Map<String, dynamic>.from(json['proposer'] as Map),
-            )
-          : null,
+      proposer: nestedProposer,
       nominees: rawNominees
           .whereType<Map>()
           .map((e) => NomineeItem.fromJson(Map<String, dynamic>.from(e)))
