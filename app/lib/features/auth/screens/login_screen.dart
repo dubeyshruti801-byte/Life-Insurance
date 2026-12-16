@@ -236,6 +236,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               variant: NbButtonVariant.accent,
                               onPressed: () => context.push('/public-quote'),
                             ),
+                            const SizedBox(height: 10),
+                            NbButton(
+                              label: 'Explore LifeGuard landing',
+                              icon: LucideIcons.sparkles,
+                              variant: NbButtonVariant.secondary,
+                              onPressed: () => context.go('/landing'),
+                            ),
                           ],
                         ),
                       ),

@@ -64,7 +64,7 @@ class NbTextField extends StatelessWidget {
     final errorBorder = OutlineInputBorder(
       borderRadius: NbRadii.controlRadius,
       borderSide: const BorderSide(
-        color: NbColors.coral,
+        color: NbColors.dangerText,
         width: NbSpacing.borderWidth,
       ),
     );
@@ -127,7 +127,7 @@ class NbTextField extends StatelessWidget {
               errorText: errorText,
               helperText: helperText,
               errorStyle: const TextStyle(
-                color: NbColors.coral,
+                color: NbColors.dangerText,
                 fontWeight: FontWeight.w700,
                 fontSize: 12.5,
               ),

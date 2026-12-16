@@ -13,6 +13,7 @@ import '../../features/home/screens/agent_home_screen.dart';
 import '../../features/home/screens/customer_home_screen.dart';
 import '../../features/home/screens/more_screen.dart';
 import '../../features/home/screens/portal_shell.dart';
+import '../../features/landing/screens/landing_screen.dart';
 import '../../features/payments/screens/due_list_screen.dart';
 import '../../features/payments/screens/record_payment_screen.dart';
 import '../../features/policies/screens/loan_screen.dart';
@@ -45,6 +46,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       }
 
       const publicPaths = {
+        '/landing',
         '/onboarding',
         '/login',
         '/register',
@@ -52,17 +54,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       };
 
       if (!auth.isAuthenticated) {
-        if (!auth.seenOnboarding && loc == '/splash') {
-          return '/onboarding';
-        }
         if (publicPaths.contains(loc)) return null;
-        return '/login';
+        return '/landing';
       }
 
       final isAgent = auth.user!.isAgent;
       final home = isAgent ? '/agent' : '/customer';
 
       if (loc == '/splash' ||
+          loc == '/landing' ||
           loc == '/onboarding' ||
           loc == '/login' ||
           loc == '/register') {
@@ -86,6 +86,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/splash',
         builder: (_, _) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: '/landing',
+        builder: (_, _) => const LandingScreen(),
       ),
       GoRoute(
         path: '/onboarding',

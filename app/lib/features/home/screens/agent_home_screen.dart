@@ -76,7 +76,7 @@ class _AgentHomeScreenState extends ConsumerState<AgentHomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               NbCard(
-                color: NbColors.marigold,
+                color: NbColors.apricot,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -129,7 +129,7 @@ class _AgentHomeScreenState extends ConsumerState<AgentHomeScreen> {
                       label: 'Premium collected',
                       value: NbFormatters.inr(_summary!.premiumCollected),
                       icon: LucideIcons.indianRupee,
-                      accentColor: NbColors.surface,
+                      accentColor: NbColors.sky,
                     ),
                     NbStatCard(
                       label: 'Instalments overdue',
@@ -149,7 +149,7 @@ class _AgentHomeScreenState extends ConsumerState<AgentHomeScreen> {
                       label: 'Open claims',
                       value: '${_summary!.openClaims}',
                       icon: LucideIcons.heartPulse,
-                      accentColor: NbColors.surface,
+                      accentColor: NbColors.blush,
                       onTap: () => context.push('/claims'),
                     ),
                     NbStatCard(
