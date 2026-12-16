@@ -1089,3 +1089,13 @@ test('CR-05 computePolicySurrenderSnapshot normalizes DECIMAL loan strings & nul
   assert.ok(snap.loanOutstanding > 10050);
   assert.strictEqual(typeof snap.netPayable, 'number');
 });
+
+test('CR-06 dev CORS permits private Wi-Fi LAN origins and rejects untrusted public origins', async () => {
+  for (const lanOrigin of ['http://10.225.172.49:5050', 'http://192.168.1.42:8080', 'http://172.16.0.5:3000']) {
+    const res = await request(app).get('/api/v1/health').set('Origin', lanOrigin);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers['access-control-allow-origin'], lanOrigin);
+  }
+  const blocked = await request(app).get('/api/v1/health').set('Origin', 'https://attacker.example.com');
+  assert.equal(blocked.headers['access-control-allow-origin'], undefined);
+});
